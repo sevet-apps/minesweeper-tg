@@ -108,7 +108,7 @@
     };
 
     /* ---------- настройки ---------- */
-    const settings = Object.assign({ sound: true, coords: true, showMoves: true, talk: false, autoFlip: false, action: true, pieces: 'classic', review: true, botLabel: true, skin: 'classic' }, readJson(SETTINGS_KEY, {}));
+    const settings = Object.assign({ sound: true, onlyMoveSounds: false, coords: true, showMoves: true, talk: false, autoFlip: false, action: true, pieces: 'classic', review: true, botLabel: true, skin: 'classic' }, readJson(SETTINGS_KEY, {}));
     const prefs = Object.assign({ tab: 'bot', level: 3, color: 'w', botTc: 'none', localTc: 'none', onlineTc: core.DEFAULT_ONLINE_TC }, readJson(PREFS_KEY, {}));
     const saveSettings = () => writeJson(SETTINGS_KEY, settings);
     // Владельцу сервер дописывает к нику бота « (бот)»; в настройках он может эту приписку спрятать.
@@ -185,8 +185,9 @@
     /* ---------- звук (Web Audio: без задержек и с наложением) ---------- */
     // Новые звуки тактильной доски; false — их файлы даже не загружаются.
     const NEW_SOUNDS = true;
+    const MOVE_SOUNDS = new Set(['move', 'move2', 'capture']);
     const Sound = {
-        ctx: null, buffers: {}, loading: null,
+        ctx: null, buffers: {}, loading: null, active: new Map(),
         names: ['move', 'move2', 'capture', 'castle', 'check', 'start', 'win', 'lose', 'draw', 'lowtime', 'notify'],
         // звуки тактильной доски: короткие и тихие, ложатся поверх записи хода
         extra: ['piece_pick', 'piece_return', 'piece_hover', 'pawn_morph', 'report_count', 'ui_tick', 'promo_open',
@@ -209,10 +210,19 @@
                 .catch(() => {})));
             return this.loading;
         },
+        allows(name) {
+            return settings.sound && (!settings.onlyMoveSounds || MOVE_SOUNDS.has(name));
+        },
+        stopMuted() {
+            for (const [source, name] of this.active) {
+                if (!this.allows(name)) source.stop();
+            }
+        },
         /** delay — через сколько мс сыграть (звук ложится на момент касания клетки), rate — высота. */
         play(name, volume = 1, delay = 0, rate = null) {
-            if (settings.sound) this.tap?.(name, volume, delay, rate);   // для записи демо со звуком (см. _debug.tapSound)
-            if (!settings.sound || !this.ctx || !this.buffers[name]) return;
+            if (!this.allows(name)) return;
+            this.tap?.(name, volume, delay, rate);   // для записи демо со звуком (см. _debug.tapSound)
+            if (!this.ctx || !this.buffers[name]) return;
             try {
                 if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
                 const source = this.ctx.createBufferSource();
@@ -222,6 +232,8 @@
                 gain.gain.value = volume;
                 source.connect(gain).connect(this.ctx.destination);
                 source.start(delay > 0 ? this.ctx.currentTime + delay / 1000 : 0);
+                this.active.set(source, name);
+                source.addEventListener('ended', () => this.active.delete(source), { once: true });
                 return source;
             } catch (_) {}
         },
@@ -230,10 +242,12 @@
     /** at — через сколько мс фигура коснётся клетки: звук, вибрация и посадка — одно событие. */
     function playMoveSound(move, inCheck, at = 0) {
         at = Math.max(0, at - 22);   // в записи хода удар звучит через ~25 мс после начала файла
-        if (move.promotion) Sound.play('move', 1, at);
-        else if (move.flags.includes('k') || move.flags.includes('q')) { Sound.play('castle', 1, at); Sound.play('move2', 0.9, at + 110); }
-        else if (move.captured) Sound.play('capture', 1, at);
-        else Sound.play(Math.random() < 0.5 ? 'move' : 'move2', 1, at);
+        if (move.captured) Sound.play('capture', 1, at);
+        else if (move.promotion) Sound.play('move', 1, at);
+        else if (move.flags.includes('k') || move.flags.includes('q')) {
+            Sound.play(settings.onlyMoveSounds ? 'move' : 'castle', 1, at);
+            Sound.play('move2', 0.9, at + 110);
+        } else Sound.play(Math.random() < 0.5 ? 'move' : 'move2', 1, at);
         if (inCheck) Sound.play('check', 0.75, at + 70);
     }
 
@@ -395,7 +409,6 @@
                             <div class="cs-layer" data-ref="marks"></div>
                             <div class="cs-tension" data-ref="tension"></div>
                             <div class="cs-film-dim"></div>
-                            <svg class="cs-threads" data-ref="threads" viewBox="0 0 8 8" preserveAspectRatio="none" aria-hidden="true"></svg>
                             <div class="cs-fx" data-ref="fx"></div>
                             <div class="cs-pieces" data-ref="pieces"></div>
                             <div class="cs-badges" data-ref="badges"></div>
@@ -566,7 +579,22 @@
     function removePiece(el, animate, delay = 0, kick = null) {
         if (!animate || REDUCED_MOTION) { el.remove(); return; }
         if (kick) { el.style.setProperty('--kx', kick[0].toFixed(2)); el.style.setProperty('--ky', kick[1].toFixed(2)); }
-        setTimeout(() => { el.classList.add('vanish'); setTimeout(() => el.remove(), 230); }, delay);
+        setTimeout(() => {
+            if (!el.isConnected) return;
+            if (el.classList.contains('appear')) {
+                // При быстром повторном взятии продолжаем анимацию с текущего размера и прозрачности.
+                const face = el.firstChild;
+                const style = getComputedStyle(face);
+                el.style.opacity = style.opacity;
+                face.style.transform = style.transform;
+                el.classList.remove('appear');
+            }
+            el.classList.add('vanish');
+            const fade = el.getAnimations?.().find(animation => animation.animationName === 'csPieceFade');
+            const remove = () => el.remove();
+            if (fade) fade.finished.then(remove, remove);
+            else setTimeout(remove, 230);
+        }, delay);
     }
     /** Темп партии для анимаций: в пуле и блице всё короче, а когда времени совсем мало — ещё короче. */
     function tempo() {
@@ -705,12 +733,10 @@
     }
 
     /* Метки живут между перерисовками: новые появляются, ушедшие гаснут, остальные не мигают. */
-    const marksView = { els: new Map(), threads: '' };
+    const marksView = { els: new Map() };
     function resetMarks() {
         marksView.els.clear();
-        marksView.threads = '';
         if (refs.marks) refs.marks.innerHTML = '';
-        if (refs.threads) refs.threads.innerHTML = '';
     }
     function renderMarks() {
         if (!refs.marks) return;
@@ -765,46 +791,8 @@
             // магнит поймал фигуру над клеткой — её метка раскрывается навстречу
             el.classList.toggle('is-catch', ui.hover === item.sq && /^(dot|cap)/.test(item.cls));
         }
-        renderThreads();
         renderArrow(hint || reviewArrow());
         renderBadge();
-    }
-
-    /** Упругие нити: по одной на каждый луч фигуры, до самой дальней клетки в этом направлении
-        (у коня лучей нет — у него только точки). */
-    function renderThreads() {
-        const svg = refs.threads;
-        if (!svg) return;
-        const on = !!ui.selected && settings.showMoves && ui.targets.length > 0 && !REDUCED_MOTION;
-        const key = on ? `${view.orientation}|${ui.selected}|${ui.preMode ? 1 : 0}|${ui.targets.map(m => m.to).join('')}` : '';
-        if (key === marksView.threads) return;
-        marksView.threads = key;
-        for (const old of [...svg.children]) {
-            if (old.classList.contains('is-out')) continue;
-            old.classList.add('is-out');
-            setTimeout(() => old.remove(), 180);
-        }
-        if (!on) return;
-        const [x0, y0] = sqXY(ui.selected);
-        const rays = new Map();
-        for (const m of ui.targets) {
-            const [x, y] = sqXY(m.to);
-            const dx = x - x0, dy = y - y0;
-            if (dx !== 0 && dy !== 0 && Math.abs(dx) !== Math.abs(dy)) continue;   // конь: только точки
-            const dir = `${Math.sign(dx)},${Math.sign(dy)}`;
-            const len = Math.hypot(dx, dy);
-            if (!rays.has(dir) || rays.get(dir).len < len) rays.set(dir, { x, y, len });
-        }
-        const k = tempo();
-        for (const ray of rays.values()) {
-            const ux = (ray.x - x0) / ray.len, uy = (ray.y - y0) / ray.len;
-            const line = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-            line.setAttribute('d', `M${(x0 + 0.5 + ux * 0.36).toFixed(3)} ${(y0 + 0.5 + uy * 0.36).toFixed(3)}L${(ray.x + 0.5 - ux * 0.2).toFixed(3)} ${(ray.y + 0.5 - uy * 0.2).toFixed(3)}`);
-            line.setAttribute('pathLength', '1');
-            line.setAttribute('class', `cs-thread${ui.preMode ? ' is-pre' : ''}`);
-            line.style.animationDuration = `${Math.round((150 + ray.len * 36) * k)}ms`;
-            svg.appendChild(line);
-        }
     }
 
     function findKing(chess, color) {
@@ -1015,7 +1003,6 @@
     /* ---------- фигура в руке: пружина за пальцем и магнит клеток (chess-motion.js) ---------- */
     function startDrag(drag) {
         drag.active = true;
-        drag.over = drag.sq;
         drag.lastHoverAt = -Infinity;
         const [x, y] = sqXY(drag.sq);
         const scale = drag.touch ? Motion.FEEL.liftTouch : Motion.FEEL.liftMouse;
@@ -1049,15 +1036,16 @@
         const py = Math.max(-0.1, Math.min(7.9, (event.clientY - rect.top - lift) / cell));
         drag.model.aim(px, py, drag.targets);
         const over = pointSq({ clientX: event.clientX, clientY: event.clientY - lift });
-        if (over !== drag.over) {
-            drag.over = over;
-            if (over && event.timeStamp - drag.lastHoverAt >= 50) {
-                drag.lastHoverAt = event.timeStamp;
-                Sound.play('piece_hover', 0.42);
-            }
-        }
         const hover = over && ui.targets.some(m => m.to === over) ? over : null;
-        if (hover !== ui.hover) { ui.hover = hover; renderMarks(); if (hover) haptic('select'); }
+        if (hover === ui.hover) return;
+        ui.hover = hover;
+        renderMarks();
+        if (!hover) return;
+        haptic('select');
+        if (event.timeStamp - drag.lastHoverAt >= 50) {
+            drag.lastHoverAt = event.timeStamp;
+            Sound.play('piece_hover', 0.42);
+        }
     }
     /** Фигуру отпустили (или её забрал ход соперника): с какой скоростью и в какой позе. */
     function endDrag(drag) {
@@ -1357,10 +1345,11 @@
             setTimeout(() => { if (ui.checkHold === ply) { ui.checkHold = 0; renderMarks(); } }, fly.contact);
         } else ui.checkHold = 0;
         const cinema = before ? planCinema(move, before) : null;
-        if (cinema) quiet = true;
-        if (!quiet) {
-            // звук и вибрация — в момент, когда фигура касается клетки
+        // Звук и вибрация совпадают с касанием клетки. В обычном режиме кат-сцена озвучивает удар сама.
+        if (!quiet && (!cinema || settings.onlyMoveSounds)) {
             playMoveSound(move, check, fly.contact);
+        }
+        if (!quiet && !cinema) {
             const g = game;
             setTimeout(() => { if (game === g) haptic(move.captured ? 'medium' : 'light'); }, fly.contact);
             if (check) setTimeout(() => { if (game === g) haptic('warning'); }, fly.contact + 80);
@@ -2416,6 +2405,7 @@
         const host = screen.getBoundingClientRect();
         const style = getComputedStyle(screen);
         const css = name => style.getPropertyValue(name).trim();
+        const effectsOn = settings.sound && !settings.onlyMoveSounds;
         const spec = {
             ...plan,
             orientation: view.orientation,
@@ -2427,7 +2417,7 @@
                 fork: tr('actFork'), forkSub: tr('actForkSub'), promotion: tr('actPromotion'),
                 pieces: { Q: tr('pieceQ'), R: tr('pieceR'), B: tr('pieceB'), N: tr('pieceN'), P: tr('pieceP'), K: tr('pieceK') },
             },
-            sound: settings.sound, music: settings.sound, audio: Sound.ctx,
+            sound: effectsOn, music: effectsOn, audio: Sound.ctx,
             onImpact: kind => haptic(kind),
         };
         const id = ++cinemaId;
@@ -3464,7 +3454,7 @@
     }
 
     function showSettings() {
-        const rows = [['sound', 'sound'], ['coords', 'coordinates'], ['showMoves', 'showMoves']];
+        const rows = [['sound', 'sound'], ['onlyMoveSounds', 'onlyMoveSounds'], ['coords', 'coordinates'], ['showMoves', 'showMoves']];
         if (Talk) rows.push(['talk', 'talkingPieces', null, 'talkingPiecesInfo']);
         if (isOwner()) rows.unshift(['action', 'actionMode', 'actionModeHint']);
         if (isOwner()) rows.push(['botLabel', 'botLabel', 'botLabelHint']);
@@ -3502,7 +3492,11 @@
                 haptic('select');
                 if (key === 'coords') { refs.frame.classList.toggle('no-coords', !settings.coords); layout(); }
                 if (key === 'showMoves') renderMarks();
-                if (key === 'sound' && settings.sound) { Sound.unlock(); Sound.play('move'); }
+                if (key === 'sound' || key === 'onlyMoveSounds') Sound.stopMuted();
+                if (key === 'sound' && settings.sound) {
+                    Sound.unlock();
+                    if (!settings.onlyMoveSounds) Sound.play('move');
+                }
                 if (key === 'autoFlip' && settings.autoFlip && game) setOrientation(game.chess.turn());
                 if (key === 'talk') { if (settings.talk) ui.talkHello = true; else clearTalk(); }
                 if (key === 'botLabel') renderPlayers();

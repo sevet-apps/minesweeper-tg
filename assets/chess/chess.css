@@ -159,12 +159,6 @@
 @keyframes csDotIn { from { transform: scale(0); opacity: 0; } }
 @keyframes csMarkIn { from { opacity: 0; } }
 @keyframes csMarkOut { to { opacity: 0; transform: scale(.7); } }
-/* Упругие нити от фигуры к дальним клеткам её лучей: вытягиваются при выборе и втягиваются обратно. */
-.cs-threads { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
-.cs-thread { fill: none; stroke: var(--cs-dot); stroke-width: .026; stroke-linecap: round; opacity: .55; stroke-dasharray: 1; stroke-dashoffset: 1; animation: csThreadIn .26s cubic-bezier(.2, .8, .3, 1) forwards; }
-.cs-thread.is-out { animation: csThreadOut .16s ease-in forwards; }
-@keyframes csThreadIn { to { stroke-dashoffset: 0; } }
-@keyframes csThreadOut { from { stroke-dashoffset: 0; } to { stroke-dashoffset: 1; opacity: 0; } }
 /* Отклик поверхности: волна посадки, импульс шаха, напряжение доски. */
 .cs-fx { position: absolute; inset: 0; pointer-events: none; }
 .cs-fxsq { position: absolute; left: 0; top: 0; width: 12.5%; height: 12.5%; }
@@ -192,13 +186,15 @@
 @keyframes csShadeIn { from { opacity: 0; transform: scale(.6); } }
 .cs-pc.dragging { z-index: 10; }
 .cs-pc.dragging > i { transition: none; filter: drop-shadow(0 0 var(--cs-rim-size, 0px) var(--cs-rim, transparent)) drop-shadow(0 calc(var(--cs-size, 92vw) * .012) calc(var(--cs-size, 92vw) * .011) rgba(20, 24, 32, .28)); }
-/* Взятая фигура: её выбивает по направлению удара (--kx, --ky — доли клетки). */
-.cs-pc.vanish > i { animation: csVanish .2s cubic-bezier(.4, 0, .9, .5) forwards; }
-@keyframes csVanish { to { transform: translate(calc(var(--kx, 0) * 26%), calc(var(--ky, 0) * 26%)) scale(.55); opacity: 0; } }
 .cs-pc.appear > i { animation: csAppear .34s var(--ui-spring) both; }
 @keyframes csAppear { from { transform: scale(.3); opacity: 0; } }
 .cs-pc.promoted > i { animation: csPromote .5s var(--ui-spring) both; }
 @keyframes csPromote { 0% { transform: scale(.5) rotate(-12deg); } 60% { transform: scale(1.18) rotate(4deg); } 100% { transform: none; } }
+/* При взятии гаснет вся фигура, включая эффекты внутри неё. */
+.cs-pc.vanish { animation: csPieceFade .2s cubic-bezier(.4, 0, .9, .5) forwards; }
+.cs-pc.vanish > i { animation: csVanish .2s cubic-bezier(.4, 0, .9, .5) forwards; }
+@keyframes csPieceFade { to { opacity: 0; } }
+@keyframes csVanish { to { transform: translate(calc(var(--kx, 0) * 26%), calc(var(--ky, 0) * 26%)) scale(.55); } }
 .cs-pc.ghost > i { opacity: .35; }
 body.android-opt .cs-pc > i, body.lite-mode .cs-pc > i { filter: none; }
 body.android-opt .cs-pc::before, body.lite-mode .cs-pc::before { filter: none; opacity: .7; }
@@ -335,7 +331,7 @@ canvas.cs-morph:not(#_):not(#__):not(#___) { position: absolute; left: -15%; top
 .cs-board-wrap.is-film .cs-coords { opacity: 0; }
 .cs-board.is-film .cs-layer { opacity: 0; transition: opacity .25s; }
 .cs-board.is-film.is-film-out .cs-layer { opacity: 1; transition-duration: .5s; }
-.cs-board.is-film .cs-badges, .cs-board.is-film .cs-notes, .cs-board.is-film .cs-threads, .cs-board.is-film .cs-arrows:not(.cs-film-svg) { opacity: 0; transition: opacity .2s; }
+.cs-board.is-film .cs-badges, .cs-board.is-film .cs-notes, .cs-board.is-film .cs-arrows:not(.cs-film-svg) { opacity: 0; transition: opacity .2s; }
 .cs-board.is-film:not(.is-film-out) .cs-pc.is-neon > i { filter: drop-shadow(0 0 calc(var(--cs-size, 92vw) * .009) #c6ff8e) drop-shadow(0 0 calc(var(--cs-size, 92vw) * .028) rgba(120, 255, 80, .85)) saturate(1.35) brightness(1.12); }
 .cs-board.is-film:not(.is-film-out) .cs-pc.is-doomed > i { filter: drop-shadow(0 0 calc(var(--cs-size, 92vw) * .01) rgba(255, 90, 100, .95)) drop-shadow(0 0 calc(var(--cs-size, 92vw) * .03) rgba(255, 40, 60, .6)); }
 .cs-pc.is-tremble > i { animation: csTremble .1s linear infinite; }
@@ -359,7 +355,8 @@ canvas.cs-morph:not(#_):not(#__):not(#___) { position: absolute; left: -15%; top
 .cs-film-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; transition: opacity .4s; }
 .cs-board.is-film-out .cs-film-svg { opacity: 0; }
 .cs-film-arrow { filter: drop-shadow(0 0 5px rgba(255, 50, 70, .9)); }
-.cs-film-arrow path { fill: none; stroke: #ff3447; stroke-width: .15; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: csThreadIn .16s ease-out forwards; }
+.cs-film-arrow path { fill: none; stroke: #ff3447; stroke-width: .15; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: csFilmArrowIn .16s ease-out forwards; }
+@keyframes csFilmArrowIn { to { stroke-dashoffset: 0; } }
 .cs-film-arrow polygon { fill: #ff3447; opacity: 0; animation: csMarkIn .1s ease-out .13s forwards; }
 .cs-film-arrow.is-done path { animation: none; stroke-dashoffset: 0; }
 .cs-film-arrow.is-done polygon { animation: none; opacity: 1; }
@@ -493,8 +490,7 @@ canvas.cs-morph:not(#_):not(#__):not(#___) { position: absolute; left: -15%; top
     .cs-main { gap: 7px; }
 }
 @media (prefers-reduced-motion: reduce) {
-    .cs-clock.is-low, .cs-mark > i, .cs-mark > i::after, .cs-thread, .cs-pc::before { animation: none; }
-    .cs-thread { stroke-dashoffset: 0; }
+    .cs-clock.is-low, .cs-mark > i, .cs-mark > i::after, .cs-pc::before { animation: none; }
     .cs-pc > i { transition: none; }
 }
 
