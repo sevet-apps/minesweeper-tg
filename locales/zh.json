@@ -228,7 +228,6 @@
     "wordNotInDict": "词典中没有这个词",
     "wordleLetters": "{n} 个字母",
     "wordleEnter": "请输入 {n} 个字母",
-    "wordleRule": "俄语单数名词",
     "wordleLength": "单词长度",
     "wordleErase": "删除字母",
     "wordleCorrect": "位置正确",

@@ -228,7 +228,6 @@
     "wordNotInDict": "Word not in dictionary",
     "wordleLetters": "{n} letters",
     "wordleEnter": "Enter {n} letters",
-    "wordleRule": "A singular Russian noun",
     "wordleLength": "Word length",
     "wordleErase": "Delete letter",
     "wordleCorrect": "Correct position",

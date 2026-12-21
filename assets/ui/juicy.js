@@ -289,7 +289,7 @@
     }
 
     /* ---------- шторки игр: иконка и цвет игры ---------- */
-    const SHEETS = { modalSaper: ['saper', 'minesweeper'], modalCheckers: ['checkers', 'checkers'], modalChess: ['chess', 'chess'], modalNardy: ['nardy', 'nardy'], modalSudoku: ['sudoku', 'sudoku'] };
+    const SHEETS = { modalSaper: ['saper', 'minesweeper'], modalCheckers: ['checkers', 'checkers'], modalChess: ['chess', 'chess'], modalNardy: ['nardy', 'nardy'], modalSudoku: ['sudoku', 'sudoku'], modalWordle: ['wordle', 'wordle'] };
     function decorateSheet(sheet) {
         const conf = SHEETS[sheet.id];
         const heading = sheet.querySelector('.ui-mode-panel > .ui-sheet-heading');

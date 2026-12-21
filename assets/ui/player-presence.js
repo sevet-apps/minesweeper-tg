@@ -6,7 +6,7 @@
         ['titles', 'titleLibraryOverlay'], ['referrals', 'referralConditionsSheet'], ['streak', 'streakSheet'],
         ['chess_menu', 'modalChess'], ['nardy_menu', 'modalNardy'], ['checkers_menu', 'modalCheckers'],
         ['sudoku_menu', 'modalSudokuResume'], ['sudoku_menu', 'modalSudoku'], ['saper_menu', 'modalSaper'],
-        ['monopoly_menu', 'monopoly-lobby'],
+        ['wordle_menu', 'modalWordle'], ['monopoly_menu', 'monopoly-lobby'],
     ];
     const pages = [
         ['tournaments', 'view-tournament-history-detail'], ['tournaments', 'view-tournament-history'],

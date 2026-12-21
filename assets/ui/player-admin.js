@@ -14,7 +14,7 @@
         profile: 'Профиль', profile_stats: 'Статистика профиля', titles: 'Титулы', settings: 'Настройки',
         language: 'Язык', privacy: 'Конфиденциальность', referrals: 'Реферальная программа', streak: 'Серия дней',
         bb_menu: 'Меню Block Blast', chess_menu: 'Меню шахмат', nardy_menu: 'Меню нард', checkers_menu: 'Меню шашек',
-        sudoku_menu: 'Меню судоку', saper_menu: 'Меню сапёра', monopoly_menu: 'Меню «Монополии»',
+        sudoku_menu: 'Меню судоку', saper_menu: 'Меню сапёра', wordle_menu: 'Меню Вордли', monopoly_menu: 'Меню «Монополии»',
     };
     const FEED_FILTERS = [['Все', 'all'], ['Разделы', 'sections'], ['Игры', 'games'], ['Матчи', 'matches'], ['Команды', 'inline']];
     const ICONS = {

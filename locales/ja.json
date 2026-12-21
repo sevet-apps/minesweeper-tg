@@ -178,7 +178,6 @@
     "wordNotInDict": "辞書にない単語です",
     "wordleLetters": "{n}文字",
     "wordleEnter": "{n}文字入力してください",
-    "wordleRule": "ロシア語の単数形の名詞",
     "wordleLength": "単語の長さ",
     "wordleErase": "文字を消す",
     "wordleCorrect": "位置が正しい",

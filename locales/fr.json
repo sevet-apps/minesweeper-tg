@@ -178,7 +178,6 @@
     "wordNotInDict": "Ce mot n'est pas dans le dictionnaire",
     "wordleLetters": "{n} lettres",
     "wordleEnter": "Saisissez {n} lettres",
-    "wordleRule": "Nom russe au singulier",
     "wordleLength": "Longueur du mot",
     "wordleErase": "Effacer une lettre",
     "wordleCorrect": "Bien placée",
