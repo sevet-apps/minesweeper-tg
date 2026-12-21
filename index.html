@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru" data-liquid-glass-available="false">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-//kcPvQISjJ/EZzOhfe2DSFwB3UOQiOOeiYQ6xKa0iw=' 'sha256-ZTaB1lsJRI8cLsVy3L+j9ahq65SGwnDjCveEjnOpAHM=' 'sha256-j4zR/zmaKo5b6HDbR1jVI+rBu/75dGpg5g3f24o2rdQ=' 'sha256-rG2DLRAgq5YSjeIY5h8s7jwiiZcVO/dSCxmEY+Yee6k=' https://telegram.org https://cdn.jsdelivr.net https://cdn.socket.io https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' https: data: blob:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' data: https://spark-game-backend.onrender.com wss://spark-game-backend.onrender.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://telegram.org; worker-src 'self' blob:; media-src 'self' blob:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-//kcPvQISjJ/EZzOhfe2DSFwB3UOQiOOeiYQ6xKa0iw=' 'sha256-ZTaB1lsJRI8cLsVy3L+j9ahq65SGwnDjCveEjnOpAHM=' 'sha256-j4zR/zmaKo5b6HDbR1jVI+rBu/75dGpg5g3f24o2rdQ=' 'sha256-yE65o7DlLzOSORrfL6G6iVSbDnbr1W00Y9pB+E59j8s=' https://telegram.org https://cdn.jsdelivr.net https://cdn.socket.io https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' https: data: blob:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' data: https://spark-game-backend.onrender.com wss://spark-game-backend.onrender.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://telegram.org; worker-src 'self' blob:; media-src 'self' blob:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="theme-color" content="#ffffff">
@@ -2358,204 +2358,196 @@
             100% { opacity: 0.5; transform: scale(0.98); }
         }
 
-        /* Wordle Styles */
+        /* Wordle */
+        #wordle-screen {
+            --wordle-top: calc(max(var(--safe-top), var(--tg-safe-area-inset-top, 0px)) + var(--tg-content-safe-area-inset-top, 0px));
+            --wordle-bottom: calc(max(var(--safe-bottom), var(--tg-safe-area-inset-bottom, 0px)) + var(--tg-content-safe-area-inset-bottom, 0px));
+            --wordle-gap: 6px;
+            --wordle-tile: 48px;
+            --wordle-green: #24844e;
+            --wordle-amber: #ffcc45;
+            --wordle-absent: #6d6d76;
+            --wordle-hint: rgb(36 132 78 / .65);
+            --wordle-pad: var(--ui-track);
+            --wordle-key: var(--ui-surface);
+            --wordle-key-gap: clamp(4px, 1.52vw, 6px);
+            --wordle-key-height: clamp(42px, 6.35vh, 54px);
+            font-family: var(--ui-font);
+            color: var(--ui-text);
+            padding-inline: calc(12px + max(env(safe-area-inset-left, 0px), var(--tg-safe-area-inset-left, 0px)) + var(--tg-content-safe-area-inset-left, 0px))
+                            calc(12px + max(env(safe-area-inset-right, 0px), var(--tg-safe-area-inset-right, 0px)) + var(--tg-content-safe-area-inset-right, 0px));
+        }
+        [data-theme="dark"] #wordle-screen {
+            --wordle-absent: #39393d;
+            --wordle-hint: rgb(76 217 126 / .65);
+            --wordle-pad: var(--ui-surface);
+            --wordle-key: #454547;
+        }
+        #wordle-screen .game-top-bar,
+        .wordle-container {
+            position: relative;
+            z-index: 1;
+            width: min(100%, 520px);
+            margin-inline: auto;
+        }
+        #wordle-screen .game-top-bar {
+            flex: none;
+            padding: calc(max(84px, var(--wordle-top)) + 8px) 4px 10px;
+            font-size: 17px;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+        }
+        body.desktop #wordle-screen .game-top-bar { padding-top: 16px; }
         .wordle-container {
             display: flex;
             flex-direction: column;
             align-items: center;
-            justify-content: flex-end;
+            flex: 1 1 auto;
+            min-height: 0;
+            gap: 8px;
+        }
+        #wordleLength { flex: none; margin-top: 0; }
+        #wordleLength .segment-glider { width: calc((100% - 8px) / 4); }
+        #wordleLength .segment-item { padding-inline: 1px; white-space: nowrap; font-size: clamp(12px, 3.6vw, 15px); }
+        .wordle-playfield {
+            display: grid;
+            place-items: center;
             flex: 1 1 auto;
             min-height: 0;
             width: 100%;
-            height: auto;
-            padding: 8px 10px calc(10px + var(--safe-bottom));
-            box-sizing: border-box;
-            gap: 8px;
-            position: relative;
-            z-index: 1;
         }
-        .wordle-board {
-            display: flex;
-            flex-direction: column;
-            gap: var(--wordle-board-gap, 6px);
-            flex: 0 0 auto;
-        }
-        .wordle-row {
-            display: flex;
-            gap: var(--wordle-board-gap, 6px);
-        }
+        .wordle-board, .wordle-row { display: flex; gap: var(--wordle-gap); }
+        .wordle-board { flex-direction: column; }
         .wordle-tile {
-            width: var(--wordle-tile-size, 54px);
-            height: var(--wordle-tile-size, 54px);
+            width: var(--wordle-tile);
+            height: var(--wordle-height, var(--wordle-tile));
             border: 2px solid var(--glass-border);
-            border-radius: 10px;
+            border-radius: clamp(7px, calc(var(--wordle-tile) * .18), 14px);
+            display: grid;
+            place-items: center;
+            font-size: clamp(16px, calc(var(--wordle-tile) * .48), 36px);
+            font-weight: 780;
+            line-height: 1;
+            background: var(--ui-surface);
+            color: var(--ui-text);
+            transition: border-color var(--ui-press) var(--ui-ease);
+        }
+        .wordle-tile.filled { border-color: var(--ui-muted); }
+        .wordle-tile.next { border-color: var(--ui-accent); }
+        .wordle-tile.ghost { color: var(--wordle-hint); }
+        .wordle-tile.typed { animation: wordleType .19s var(--ui-ease); }
+        .wordle-tile.ghost span { animation: wordleHint .26s var(--ui-ease); }
+        .wordle-tile.reveal { animation: wordleFlip .34s ease-in-out; }
+        .wordle-tile.bounce { animation: wordleWin .44s var(--ui-ease) backwards; }
+        .wordle-row.shake { animation: wordleShake .3s ease; }
+        @keyframes wordleType {
+            from { transform: scale(.89); }
+            54% { transform: scale(1.055); }
+        }
+        @keyframes wordleHint {
+            from { transform: translateY(-38%); opacity: 0; }
+        }
+        @keyframes wordleFlip {
+            0%, 100% { transform: rotateX(0); }
+            50% { transform: rotateX(90deg); }
+        }
+        @keyframes wordleWin {
+            32% { transform: translateY(-15%); }
+            62% { transform: translateY(3%); }
+        }
+        @keyframes wordleShake {
+            20%, 60% { transform: translateX(-4px); }
+            40%, 80% { transform: translateX(4px); }
+        }
+        .wordle-message {
+            flex: none;
+            min-height: 22px;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: clamp(17px, calc(var(--wordle-tile-size, 54px) - 26px), 26px);
-            font-weight: 800;
-            text-transform: uppercase;
-            background: var(--glass-bg);
-            color: var(--text-color);
-            transition: transform 0.1s, border-color 0.1s;
-        }
-        .wordle-tile.filled {
-            border-color: var(--text-color);
-            animation: pop 0.1s ease;
-        }
-        .wordle-tile.correct {
-            background: #6AAA64;
-            border-color: #6AAA64;
-            color: white;
-        }
-        .wordle-tile.present {
-            background: #C9B458;
-            border-color: #C9B458;
-            color: white;
-        }
-        .wordle-tile.absent {
-            background: #787C7E;
-            border-color: #787C7E;
-            color: white;
-        }
-        [data-theme="dark"] .wordle-tile.absent {
-            background: #3a3a3c;
-            border-color: #3a3a3c;
-        }
-        .wordle-tile.reveal {
-            animation: flip 0.4s ease forwards;
-        }
-        @keyframes flip {
-            0% { transform: rotateX(0) translateZ(0); }
-            50% { transform: rotateX(90deg) translateZ(0); }
-            100% { transform: rotateX(0) translateZ(0); }
-        }
-        @keyframes pop {
-            0% { transform: scale(1) translateZ(0); }
-            50% { transform: scale(1.1) translateZ(0); }
-            100% { transform: scale(1) translateZ(0); }
-        }
-        @keyframes shake-row {
-            0%, 100% { transform: translateX(0) translateZ(0); }
-            20%, 60% { transform: translateX(-5px) translateZ(0); }
-            40%, 80% { transform: translateX(5px) translateZ(0); }
-        }
-        .wordle-row.shake {
-            animation: shake-row 0.35s ease;
-        }
-        @keyframes bounce {
-            0%, 20% { transform: translateY(0) translateZ(0); }
-            40% { transform: translateY(-15px) translateZ(0); }
-            50% { transform: translateY(3px) translateZ(0); }
-            60% { transform: translateY(-8px) translateZ(0); }
-            80% { transform: translateY(2px) translateZ(0); }
-            100% { transform: translateY(0) translateZ(0); }
-        }
-        .wordle-tile.bounce {
-            animation: bounce 0.5s ease;
-        }
-        .wordle-tile {
-        }
-        .wordle-message {
-            min-height: 30px;
-            font-size: 16px;
+            font-size: clamp(12px, 3.45vw, 14px);
             font-weight: 600;
-            color: var(--text-color);
+            color: var(--ui-muted);
             text-align: center;
-            padding: 4px 16px;
-            border-radius: 8px;
-            flex: 0 0 auto;
+            line-height: 1.2;
         }
-        .wordle-message.error {
-            background: var(--danger);
-            color: white;
-        }
+        .wordle-message.error { color: var(--danger); }
         .wordle-keyboard {
             display: grid;
-            gap: 6px;
-            width: min(100%, 500px);
-            max-width: 500px;
-            padding: 0;
-            flex: 0 0 auto;
-        }
-        #wordle-screen .game-top-bar {
-            padding-top: calc(90px + var(--safe-top));
-            flex: 0 0 auto;
-            position: relative;
-            z-index: 1;
-        }
-        body.desktop #wordle-screen .game-top-bar {
-            padding-top: 15px;
+            width: calc(100% + 24px);
+            padding: 6px 4px calc(10px + var(--wordle-bottom));
+            border-radius: var(--ui-sheet-radius) var(--ui-sheet-radius) 0 0;
+            background: var(--wordle-pad);
+            flex: none;
         }
         .wordle-kb-row {
             display: grid;
             grid-template-columns: repeat(11, minmax(0, 1fr));
-            gap: 4px;
-            width: 100%;
         }
-        .wordle-key {
-            width: 100%;
+        .wordle-key, .wordle-submit-btn {
             min-width: 0;
-            height: 48px;
-            border: none;
-            border-radius: 8px;
-            background: #d3d6da;
-            color: #1a1a1b;
-            font-size: 14px;
-            font-weight: 700;
-            text-transform: uppercase;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            transition: background 0.1s, transform 0.1s;
-            -webkit-tap-highlight-color: transparent;
-        }
-        .wordle-key:active {
-            transform: scale(0.95);
-        }
-        .wordle-key.wide {
-            font-size: 18px;
-        }
-        .wordle-key.correct {
-            background: #6AAA64 !important;
-            color: white !important;
-        }
-        .wordle-key.present {
-            background: #C9B458 !important;
-            color: white !important;
-        }
-        .wordle-key.absent {
-            background: #787C7E !important;
-            color: white !important;
-        }
-        [data-theme="dark"] .wordle-key {
-            background: #818384;
-            color: white;
-        }
-        [data-theme="dark"] .wordle-key.absent {
-            background: #3a3a3c !important;
-        }
-        .wordle-submit-btn {
-            position: static;
             width: 100%;
-            height: 54px;
-            background: var(--accent);
-            border: none;
-            border-radius: 14px;
-            color: white;
-            font-size: 18px;
-            font-weight: 700;
+            padding: 0;
+            border: 0;
+            font-family: inherit;
             cursor: pointer;
-            transition: transform 0.1s, opacity 0.1s;
+            touch-action: manipulation;
+            appearance: none;
+        }
+        /* The entire key pitch accepts taps, including the space between keycaps. */
+        .wordle-key {
+            height: var(--wordle-key-height);
+            padding: calc(var(--wordle-key-height) * .10) calc(var(--wordle-key-gap) / 2);
+            color: var(--ui-text);
+            font-size: clamp(17px, 5.35vw, 22px);
+            line-height: 1;
+            font-weight: 450;
+        }
+        /* Keep the tap area clear even when the glass theme colours guessed keys. */
+        #wordleKeyboard .wordle-key { background: transparent !important; }
+        .wordle-key span {
+            display: grid;
+            place-items: center;
+            width: 100%;
+            height: 100%;
+            border-radius: clamp(6px, 2.2vw, 9px);
+            background: var(--wordle-key);
+            box-shadow: 0 1px 1px #0001;
+            transition: background-color .16s, transform var(--ui-press) var(--ui-ease);
+        }
+        .wordle-key:active span {
+            transform: translateY(-2px) scale(1.055);
+            background: var(--ui-muted);
+        }
+        .wordle-tile.correct, .wordle-key.correct span { background: var(--wordle-green); border-color: transparent; color: #fff; }
+        .wordle-tile.present, .wordle-key.present span { background: var(--wordle-amber); border-color: transparent; color: #26200e; }
+        .wordle-tile.absent, .wordle-key.absent span { background: var(--wordle-absent); border-color: transparent; color: #fff; }
+        [data-theme="dark"] .wordle-key.absent span { background: #2a2a2c; color: var(--ui-muted); }
+        .wordle-submit-btn {
+            margin: 5px 4px 0;
+            width: calc(100% - 8px);
+            height: clamp(44px, 6vh, 52px);
+            background: var(--ui-accent);
+            border-radius: var(--ui-radius);
+            color: #fff;
+            font-size: 17px;
+            font-weight: 700;
             text-transform: uppercase;
-            letter-spacing: 1px;
-            margin-top: 2px;
-            flex: 0 0 auto;
+            letter-spacing: .04em;
+            transition: transform var(--ui-press) var(--ui-ease);
         }
-        .wordle-submit-btn:active {
-            transform: scale(0.98);
+        .wordle-submit-btn:active { transform: scale(.98); }
+        #wordleGameOverContent .sr-word { font-size: clamp(21px, 7.6vw, 35px); letter-spacing: .06em; overflow-wrap: anywhere; }
+        @media (max-height: 680px) {
+            #wordle-screen .game-top-bar { padding-bottom: 5px; }
+            .wordle-container { gap: 4px; }
+            #wordleLength { min-height: 42px; height: 42px; }
+            .wordle-keyboard { padding-block: 3px calc(6px + var(--wordle-bottom)); }
         }
+        @media (prefers-reduced-motion: reduce) {
+            #wordle-screen * { animation: none; transition: none; }
+        }
+        body.lite-mode #wordle-screen * { animation: none; transition: none; }
         /* ===================== MONOPOLY LOBBY ===================== */
         #monopoly-lobby .game-top-bar {
             position: relative;
@@ -4458,12 +4450,21 @@
             <div class="back-btn" data-spark-onclick="h119">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg><span data-i18n="menu">Меню</span>
             </div>
-            <div style="font-weight:700; font-size:18px;"><span data-i18n="wins">Победы</span>: <span id="wordleWins">0</span></div>
+            <div><span data-i18n="wins">Победы</span>: <span id="wordleWins">0</span></div>
         </div>
         
         <div class="wordle-container">
-            <div class="wordle-board" id="wordleBoard"></div>
-            <div class="wordle-message" id="wordleMessage"></div>
+            <div class="segment-control" id="wordleLength" role="group" data-i18n-skip>
+                <div class="segment-glider"></div>
+                <button type="button" class="segment-item active" data-length="5">5</button>
+                <button type="button" class="segment-item" data-length="6">6</button>
+                <button type="button" class="segment-item" data-length="7">7</button>
+                <button type="button" class="segment-item" data-length="8">8</button>
+            </div>
+            <div class="wordle-playfield">
+                <div class="wordle-board" id="wordleBoard" lang="ru"></div>
+            </div>
+            <div class="wordle-message" id="wordleMessage" role="status" aria-live="polite"></div>
             <div class="wordle-keyboard" id="wordleKeyboard"></div>
         </div>
     </div>
@@ -5637,7 +5638,15 @@
                 blackTurn: 'Ход чёрных',
                 code: 'Код',
                 wordNotInDict: 'Слова нет в словаре',
-                enter5Letters: 'Введите 5 букв',
+                wordleLetters: '{n} букв',
+                wordleEnter: 'Введите {n} букв',
+                wordleRule: 'Существительное в единственном числе',
+                wordleLength: 'Длина слова',
+                wordleErase: 'Стереть букву',
+                wordleCorrect: 'На своём месте',
+                wordlePresent: 'На другом месте',
+                wordleAbsent: 'В слове нет',
+                wordleGhost: 'Подсказка',
                 notGuessed: 'Не угадали',
                 theWord: 'Загаданное слово',
                 guessedIn: 'Угадано за',
@@ -5941,7 +5950,15 @@
                 blackTurn: 'Black\'s turn',
                 code: 'Code',
                 wordNotInDict: 'Word not in dictionary',
-                enter5Letters: 'Enter 5 letters',
+                wordleLetters: '{n} letters',
+                wordleEnter: 'Enter {n} letters',
+                wordleRule: 'A singular Russian noun',
+                wordleLength: 'Word length',
+                wordleErase: 'Delete letter',
+                wordleCorrect: 'Correct position',
+                wordlePresent: 'Wrong position',
+                wordleAbsent: 'Not in the word',
+                wordleGhost: 'Hint',
                 notGuessed: 'Not guessed',
                 theWord: 'The word was',
                 guessedIn: 'Guessed in',
@@ -6095,7 +6112,15 @@
                 createRoom: '创建房间', top: '排行', seconds: '秒', errors: '错误', input: '输入', boom: '爆炸！',
                 badLuck: '运气不佳。', tooManyErrors: '错误太多。', hugeTower: '您建造了一座高塔！', botTurn: '机器人回合',
                 whiteTurn: '白方回合', blackTurn: '黑方回合', code: '代码', wordNotInDict: '词典中没有这个词',
-                enter5Letters: '请输入 5 个字母', notGuessed: '未猜中', theWord: '答案是', guessedIn: '猜中所用次数：',
+                wordleLetters: '{n} 个字母',
+                wordleEnter: '请输入 {n} 个字母',
+                wordleRule: '俄语单数名词',
+                wordleLength: '单词长度',
+                wordleErase: '删除字母',
+                wordleCorrect: '位置正确',
+                wordlePresent: '位置不对',
+                wordleAbsent: '单词中没有',
+                wordleGhost: '提示', notGuessed: '未猜中', theWord: '答案是', guessedIn: '猜中所用次数：',
                 attempts: '次', attempt1: '次', attempt234: '次', totalWins: '总胜场', tryAgainBtn: '再试一次',
                 yourTimeOut: '您的时间已用完', noMovesOrPieces: '没有可走的棋或棋子。', toMenu: '返回菜单',
                 gameStarted: '游戏开始！', yourColor: '您的颜色', opponent: '对手', letsGo: '出发', inputBtn: '确认',
@@ -6163,7 +6188,7 @@
             if (lang === 'ru' || localePacks[lang]) return;
             if (!supportedLanguages.includes(lang)) throw new Error('Unsupported language');
             if (!localeRequests[lang]) {
-                localeRequests[lang] = fetch(`locales/${lang}.json`)
+                localeRequests[lang] = fetch(`locales/${lang}.json?v=20261221.1`)
                     .then(response => {
                         if (!response.ok) throw new Error(`Locale ${lang}: HTTP ${response.status}`);
                         return response.json();
@@ -6696,12 +6721,7 @@
                 onlineRoomCode = null;
                 onlineMyColor = null;
             }
-            if(game==='wordle') {
-                const submitBtn = document.querySelector('.wordle-submit-btn');
-                if(submitBtn) submitBtn.remove();
-                saveWordleGame(); // Save game state on exit
-                document.removeEventListener('keydown', wordleKeyHandler);
-            }
+            if (game === 'wordle') leaveWordle();
             scheduleTitleRewardCheck(420, true);
         }
         function closeResult() { document.getElementById('modalResult').classList.remove('visible'); document.getElementById('modalBBGameOver').classList.remove('visible'); document.getElementById('modalTowerGameOver').classList.remove('visible'); document.getElementById('modalWordleGameOver').classList.remove('visible'); document.getElementById('modalResultContent').classList.remove('rotate-180'); scheduleTitleRewardCheck(420); }
@@ -11455,158 +11475,70 @@
         }
 
         // ============== WORDLE ==============
-        // ============== WORDLE ==============
-        const WORDLE_WORDS = [
-            'абзац','автор','агент','адрес','азарт','аллея','алмаз','ангел','аорта','арбуз',
-            'арена','армия','архив','атака','атлас','афиша','багаж','базар','балет','балка',
-            'банан','банда','банка','барак','барин','барон','батон','бахча','башка','башня',
-            'бегун','бедра','бедро','белка','белок','белье','берег','берет','бетон','билет',
-            'битва','благо','бланк','блеск','блоха','блуза','бобер','богач','бойня','болид',
-            'бомба','бонус','борец','бочка','браво','бренд','бровь','бронь','брошь','буква',
-            'букет','булка','бурда','бутон','бухта','бытие','вагон','валет','валик','валун',
-            'ванна','вахта','вдова','ведро','венец','венок','верба','верфь','весло','весна',
-            'весть','ветвь','ветер','ветка','вечер','взвод','взлет','взмах','взнос','взрыв',
-            'видео','визит','вилка','вилла','винил','вираж','вирус','виски','вклад','влага',
-            'внука','вобла','водка','вождь','война','вокал','волан','волна','волос','ворон',
-            'ворот','время','выбор','вывод','выезд','выкуп','выпад','выход','вьюга','вязка',
-            'гараж','герой','глава','глина','гниль','говор','годик','голод','голос','гонец',
-            'гонка','город','горох','гость','грань','графа','грива','гриль','грипп','гроза',
-            'груда','грудь','грунт','грыжа','гудок','давка','дебит','дебют','девиз','девка',
-            'демон','денек','диван','диско','длина','добро','довод','дождь','домик','донор',
-            'доска','досуг','доход','дочка','драка','драма','дрова','дрожь','дрянь','дубль',
-            'дудка','дурак','дымка','дымок','жабры','жажда','жакет','жалко','жарко','жатка',
-            'жених','жердь','жесть','живот','жизнь','жилет','жилец','жилка','жираф','жокей',
-            'забег','забор','завет','завод','загар','заказ','закат','закон','залив','залог',
-            'замер','замок','замша','занос','запад','запас','запах','запор','засов','затем',
-            'затея','зачем','зачет','звено','зверь','зебра','зелье','зенит','зерно','злить',
-            'злоба','зомби','игрок','идеал','идиот','износ','изъян','икона','икота','имидж',
-            'индус','инжир','искра','испуг','исток','кабан','кадка','казак','казна','какао',
-            'калач','камин','канал','канат','канва','капля','карат','карма','карта','касса',
-            'каста','катер','каток','качка','квант','квота','кефир','кивок','кисет','кисть',
-            'класс','клоун','кобра','ковер','кожух','козел','койка','кокос','колба',
-            'комар','комик','комод','конец','копия','копна','корка','корма','котел','кошка',
-            'крест','кровь','кросс','крыло','крыса','крыша','кубик','кубок','кукла','кулак',
-            'культ','кумир','купол','купон','курок','кусок','кухня','кучка','лавка','ладан',
-            'ладно','лазер','лайка','лакей','лампа','лапка','ларец','ласка','латка','левак',
-            'левша','лейка','лента','лепка','леска','летун','лидер','лимит','лимон','линза',
-            'линия','лирик','литра','лихач','лицей','лицом','лишай','ловля','лодка','ложка',
-            'лоток','лужок','лунка','магия','мадам','маета','майка','малыш','манга',
-            'манго','марка','маска','масло','масса','матка','мафия','махом','медик','место',
-            'месяц','метал','метка','метод','метро','мечта','мешок','минор','минус','мираж',
-            'миска','мойка','молва','молот','монах','мороз','моряк','мотив','мотор','мудро',
-            'мужик','музей','мусор','мышка','набег','набор','навек','навес','наган','надел',
-            'налет','налив','налог','намек','напев','напор','народ','наряд','насос','наука',
-            'нахал','невод','негде','немец','нерпа','нефть','нитка','ножик','ножка','нолик',
-            'номер','норка','норма','носик','носка','носок','нотка','ночка','обвал','обзор',
-            'обман','обмен','образ','обряд','обувь','объем','овраг','огонь','озеро','океан',
-            'оклад','округ','олень','опала','опера','опрос','оптом','орган','орден','ордер',
-            'осада','осень','оскал','отбор','отвал','отдам','отдел','отдых','отель','отзыв',
-            'отказ','отлив','отряд','отсек','отход','отчет','охота','пакет','палач','палец',
-            'палка','панда','папка','парад','парик','парни','парта','паста','пауза','пафос',
-            'пачка','певец','пенал','пение','пенка','пепел','перец','песня','песок','петля',
-            'пикап','пикет','пилот','пинок','пират','питон','пицца','пламя','пласт','плато',
-            'плеер','плеск','плечо','плита','плоть','побег','повар','повод','поезд','поиск',
-            'пойма','покер','покой','полет','полив','полис','полка','поляк','понос','попка',
-            'порог','порох','порыв','посол','поток','поход','почва','почет','почка','почта',
-            'поэма','права','прайс','прием','принц','проза','профи','прядь','птаха','птица',
-            'пудра','пульс','пульт','пункт','пучок','пушка','пчела','пшено','пьеса','пятак',
-            'пятка','пятна','пятно','пятый','радар','радио','разум','район','рамка','ребро',
-            'регби','редис','режим','резак','резец','резка','резон','робот','рокер','ролик',
-            'роман','рубеж','рубин','рубка','рукав','рулет','рулон','ручей','ручка','рыбак',
-            'рынок','рысак','рычаг','рюмка','салат','салон','самец','самка','сапог','сахар',
-            'сачок','сбоку','сброс','света','свеча','свист','свыше','связь','сеанс','север',
-            'седан','седло','сезон','семья','сенат','серия','силос','синяк','скала','сквер',
-            'склад','склон','скотч','скрип','слаще','слеза','слива','слизь','слово','слуга',
-            'слюна','смесь','смета','смысл','совет','совок','сокол','сонет','сопка','сорок',
-            'сосед','сотка','сотня','софит','спина','сплав','спорт','спрос','спуск','среда',
-            'ссора','стадо','сталь','старт','ствол','стена','стиль','столб','страх','строй',
-            'судно','сумка','сумма','супер','сушка','сфера','схема','сцена','съезд','сюжет',
-            'табак','табло','табун','тайга','тайна','талон','танго','танец','тапки','тариф',
-            'театр','текст','тепло','терка','тесак','тесть','тетка','течка','типаж','тираж',
-            'тиран','ткань','товар','толпа','томат','тонна','тонус','топка','топор','торба',
-            'торец','тоска','точка','трава','тракт','транс','трата','тренд','трест','треть',
-            'тропа','труба','туман','тупик','турка','тыква','уклад','укроп','улика','упрек',
-            'успех','устав','утром','учеба','факел','фасад','фауна','ферма','филин','фильм',
-            'финал','финик','фирма','фланг','флора','форма','форте','фотка','фраза','фреон',
-            'фронт','фрукт','фугас','фужер','фураж','фурор','хакер','халат','халва','ханжа',
-            'харчо','хатка','хвала','хмель','хобби','ходка','холка','холод','хохот','цапля',
-            'цвета','центр','цыган','чайка','часть','чашка','червь','через','череп','черта',
-            'честь','чешуя','чибис','чижик','число','чтиво','чтобы','чувак','чудак','чулан',
-            'чурка','шабаш','шайба','шайка','шакал','шалаш','шалун','шапка','шарик','шатен',
-            'шашка','шелка','шепот','шести','шесть','шизик','ширма','шишка','школа','шланг',
-            'шляпа','шмель','шорох','шоссе','шофер','шпага','шпиль','шпион','шприц','штамм',
-            'штамп','штиль','штора','шторм','штраф','штрих','штука','штурм','шубка','шулер',
-            'шутка','щедра','щенок','щепка','щетка','щечка','щипок','эклер','экран','элита',
-            'эмаль','эпоха','этика','юнкер','юноша','юрист','ягода','якорь'
-        ];
+        const WORDLE_LENGTHS = [5, 6, 7, 8];
+        const WORDLE_TRIES = 6;
+        const WORDLE_WORD_RE = /^[А-ЯЁ]{5,8}$/;
+        const WORDLE_FALLBACK = {
+            5: 'ИСКРА СЛОВО КНИГА ЛАМПА РУЧКА ПЕСОК ШКОЛА КОШКА ДОМИК ЛИМОН ПИРАТ ГРУША ЛОДКА ЛОЖКА КРЫША МОРОЗ ПОЧТА ВИШНЯ САПОГ ПАЛКА ВОЛНА ТОЧКА ГОРОД ПАРУС МАСКА МЕСЯЦ БУКВА СТЕНА ВЕСНА ВЕТЕР УСПЕХ ИГРОК ПЕСНЯ ТРАВА СПОРТ'.split(' '),
+            6: 'СОЛНЦЕ МОЛОКО КОРОВА МАШИНА РАКЕТА ЯБЛОКО РАДУГА ПАЛЬТО ДОРОГА ОБЛАКО КОЛЕСО ДЕРЕВО СОБАКА ЗОЛОТО ФОНАРЬ ЦВЕТОК МОНЕТА РАБОТА ЗВЕЗДА БЕРЕЗА ЧАЙНИК АПТЕКА ГИТАРА ГАЗЕТА ПИСЬМО КОСМОС ФУТБОЛ'.split(' '),
+            7: 'ПЛАНЕТА ОБЛАЧКО КОЛОКОЛ АВТОБУС КОРАБЛЬ МЕДВЕДЬ КОНФЕТА МОЛОТОК МОРКОВЬ ТЕТРАДЬ ТЕЛЕФОН ИГРУШКА ДЕРЕВНЯ ИСТОРИЯ МАГАЗИН КАПУСТА ЗЕРКАЛО КРОВАТЬ РИСУНОК ПОМИДОР БАБОЧКА ФОНАРИК ТАРЕЛКА КАРТИНА РОМАШКА ЗАПИСКА ШОКОЛАД'.split(' '),
+            8: 'КАРАНДАШ КВАРТИРА КАРТОШКА БОЛЬНИЦА КАПЕЛЬКА ДОКУМЕНТ ПРАЗДНИК ВЕРТОЛЕТ ПЕРЧАТКА ВИНОГРАД КАРУСЕЛЬ ЧЕРЕПАХА КРОКОДИЛ АПЕЛЬСИН ТЕТРАДКА СТРАНИЦА КАРТОЧКА ИНТЕРНЕТ АКВАРИУМ'.split(' '),
+        };
+        const wordleValid = new Set(Object.values(WORDLE_FALLBACK).flat());
+        const wordleAnswers = {};
+        let wordleListsReady = null;
+        let wordleDictLoaded = false;
 
-        const WORDLE_VALID_WORDS = new Set(WORDLE_WORDS);
-        
-        // Extended dictionary for validation (25000+ words)
-        let WORDLE_VALID_EXTENDED = null;
-        // Extended ANSWER pool (large list of acceptable puzzle words). When loaded,
-        // takes precedence over the small built-in WORDLE_WORDS array.
-        let WORDLE_ANSWERS_EXTENDED = null;
-
-        // Load extended dictionary lazily
-        async function loadWordleDict() {
-            if (WORDLE_VALID_EXTENDED) return;
-            try {
-                const resp = await fetch('wordle_dict.txt');
-                if (resp.ok) {
-                    const text = await resp.text();
-                    WORDLE_VALID_EXTENDED = new Set(
-                        text.split('\n')
-                            .map(w => w.trim().toLowerCase().replace(/ё/g, 'е'))
-                            .filter(w => w.length === 5)
-                    );
-                }
-            } catch(e) {
-                console.log('Extended valid dict not loaded, using base');
-            }
+        function normalizeWordleWord(word) {
+            return word.toUpperCase().replace(/Ё/g, 'Е');
         }
 
-        // Load extended answer pool lazily (separate file so HTML stays small)
-        async function loadWordleAnswers() {
-            if (WORDLE_ANSWERS_EXTENDED) return;
-            try {
-                const resp = await fetch('wordle_answers.txt');
-                if (resp.ok) {
-                    const text = await resp.text();
-                    const arr = text.split('\n')
-                        .map(w => w.trim().toLowerCase())
-                        .filter(w => w.length === 5);
-                    if (arr.length > 0) WORDLE_ANSWERS_EXTENDED = arr;
-                }
-            } catch(e) {
-                console.log('Extended answer pool not loaded, using base WORDLE_WORDS');
-            }
-        }
-        
-        function isValidWordleWord(word) {
-            const w = word.toLowerCase().replace(/ё/g, 'е');
-            // Check base dictionary first
-            for (const baseWord of WORDLE_WORDS) {
-                if (baseWord.toLowerCase().replace(/ё/g, 'е') === w) return true;
-            }
-            // Check extended dictionary (already normalized ё→е at load time)
-            if (WORDLE_VALID_EXTENDED && WORDLE_VALID_EXTENDED.has(w)) return true;
-            // Extended answer pool also counts as valid input
-            if (WORDLE_ANSWERS_EXTENDED) {
-                for (const ans of WORDLE_ANSWERS_EXTENDED) {
-                    if (ans.replace(/ё/g, 'е') === w) return true;
-                }
-            }
-            return false;
-        }
-
-        let wordleTarget = '';
-        let wordleGuesses = [];
-        let wordleCurrentGuess = '';
-        let wordleGameOver = false;
-        const WORDLE_WORD_RE = /^[А-ЯЁ]{5}$/;
         function isValidWordleTarget(value) {
             return typeof value === 'string' && WORDLE_WORD_RE.test(value.toUpperCase());
+        }
+
+        async function fetchWordleList(file) {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), 6000);
+            try {
+                const response = await fetch(file + '?v=20261221.1', { signal: controller.signal });
+                if (!response.ok) return [];
+                const text = await response.text();
+                return text.split(/\r?\n/).filter(isValidWordleTarget).map(normalizeWordleWord);
+            } catch (_) {
+                return [];
+            } finally {
+                clearTimeout(timer);
+            }
+        }
+
+        function loadWordleDict() {
+            if (wordleListsReady) return wordleListsReady;
+            const answers = fetchWordleList('wordle_answers.txt').then(words => {
+                for (const word of words) wordleValid.add(word);
+                for (const length of WORDLE_LENGTHS) {
+                    const pool = words.filter(word => word.length === length);
+                    if (pool.length) wordleAnswers[length] = pool;
+                }
+            });
+            const dictionary = fetchWordleList('wordle_dict.txt').then(words => {
+                for (const word of words) wordleValid.add(word);
+                wordleDictLoaded = words.length > 0;
+            });
+            wordleListsReady = Promise.all([answers, dictionary]).then(() => {
+                if (!wordleDictLoaded || !WORDLE_LENGTHS.every(n => wordleAnswers[n])) wordleListsReady = null;
+            });
+            return wordleListsReady;
+        }
+
+        function chooseWordleTarget(length, previous) {
+            const pool = wordleAnswers[length] || WORDLE_FALLBACK[length];
+            const index = Math.floor(Math.random() * pool.length);
+            return pool[index] === previous ? pool[(index + 1) % pool.length] : pool[index];
+        }
+
+        function isValidWordleWord(word) {
+            return word.length === wordleLength && (wordleValid.has(word) || word === wordleTarget);
         }
 
         // =============================================
@@ -12258,430 +12190,444 @@
             });
         })();
         
-        let wordleRevealing = false; // Block input during reveal animation
-        let wordleSessionReady = null;
+        let wordleLength = 5;
+        let wordleTarget = '';
+        let wordleGuesses = [];
+        let wordleCurrentGuess = '';
+        let wordleGameOver = false;
+        let wordleRevealing = false;
         let wordleWins = 0;
+        let wordleRounds = {};
+        let wordleSessionReady = null;
+        let wordleReady = null;
+        let wordleGeneration = 0;
+        let wordleMessageTimer = 0;
+        const wordleScreen = document.getElementById('wordle-screen');
+        const wordleLengthPicker = document.getElementById('wordleLength');
+        const wordleBoard = document.getElementById('wordleBoard');
+        const wordleKeyboard = document.getElementById('wordleKeyboard');
+        const wordleMessage = document.getElementById('wordleMessage');
+        const wordleModal = document.getElementById('modalWordleGameOver');
 
         function startWordle() {
-            document.getElementById('wordle-screen').classList.add('visible');
+            wordleScreen.classList.add('visible');
             beginGamePlaytime('wordle');
-            wordleWins = parseInt(localStorage.getItem('wordle_wins') || 0);
-            document.getElementById('wordleWins').innerText = wordleWins;
-            // Kick off both dictionary loads in parallel; initWordle uses the
-            // small built-in pool as a fallback if the extended one isn't ready yet.
+            wordleWins = Number(localStorage.getItem('wordle_wins')) || 0;
+            document.getElementById('wordleWins').textContent = wordleWins;
+            const length = Number(localStorage.getItem('wordle_length'));
+            wordleLength = WORDLE_LENGTHS.includes(length) ? length : 5;
+            wordleTarget = '';
+            wordleRounds = {};
+            wordleSessionReady = null;
+            readWordleSave();
             loadWordleDict();
-            loadWordleAnswers();
-            
-            // Physical keyboard support
             document.addEventListener('keydown', wordleKeyHandler);
-            
-            // Check for saved game
-            const savedGame = localStorage.getItem('wordle_saved_game');
-            if (savedGame) {
+            renderWordleKeyboard();
+            if (wordleRounds[wordleLength]) {
+                renderWordleLength();
+                renderWordleBoard();
                 showWordleContinueModal();
             } else {
                 initWordle();
             }
         }
-        
-        function wordleKeyHandler(e) {
-            if (wordleGameOver || wordleRevealing) return;
-            // Don't handle if a modal is open
-            if (document.getElementById('modalWordleGameOver').classList.contains('visible')) return;
-            
-            const key = e.key;
-            
-            if (key === 'Enter') {
-                e.preventDefault();
-                handleWordleKey('ВВОД');
-            } else if (key === 'Backspace') {
-                e.preventDefault();
-                handleWordleKey('⌫');
-            } else {
-                // Map physical keyboard to Russian letters
-                const enToRu = {
-                    'q':'Й','w':'Ц','e':'У','r':'К','t':'Е','y':'Н','u':'Г','i':'Ш','o':'Щ','p':'З','[':'Х',
-                    'a':'Ф','s':'Ы','d':'В','f':'А','g':'П','h':'Р','j':'О','k':'Л','l':'Д',';':'Ж',"'":"Э",
-                    'z':'Я','x':'Ч','c':'С','v':'М','b':'И','n':'Т','m':'Ь',',':'Б','.':'Ю',']':'Ъ'
-                };
-                const lower = key.toLowerCase();
-                // Check if it's a Russian letter typed directly
-                const ruLetters = 'ЙЦУКЕНГШЩЗХФЫВАПРОЛДЖЭЯЧСМИТЬБЮЪ';
-                const upper = key.toUpperCase();
-                
-                if (ruLetters.includes(upper)) {
-                    handleWordleKey(upper);
-                } else if (enToRu[lower]) {
-                    handleWordleKey(enToRu[lower]);
-                }
-            }
-        }
-        
-        function showWordleContinueModal() {
-            const content = document.getElementById('wordleGameOverContent');
-            content.innerHTML = `
-                <h2 style="margin:0 0 10px;">${t('wordle')}</h2>
-                <p style="color:#8e8e93; margin:0 0 20px;">${t('foundUnfinished')}</p>
-                <button class="btn-main" data-spark-onclick="h144">${t('continue')}</button>
-                <button class="btn-main" style="background:var(--danger); margin-top:10px;" data-spark-onclick="h145">${t('newGame')}</button>
-                <button style="margin-top:10px; background:none; border:none; color:#8e8e93; font-size:16px; cursor:pointer;" data-spark-onclick="h146">${t('cancel')}</button>
-            `;
-            document.getElementById('modalWordleGameOver').classList.add('visible');
-        }
-        
-        function saveWordleGame() {
-            if (wordleGameOver || !isValidWordleTarget(wordleTarget)) return;
-            const gameState = {
-                target: wordleTarget,
-                guesses: wordleGuesses,
-                currentGuess: wordleCurrentGuess,
-                sessionToken: activeSessionTokens.wordle_wins || null
-            };
-            localStorage.setItem('wordle_saved_game', JSON.stringify(gameState));
-        }
-        
-        function restoreWordleGame() {
-            const savedGame = localStorage.getItem('wordle_saved_game');
-            if (!savedGame) {
-                initWordle();
-                return;
-            }
-            
-            try {
-                const gameState = JSON.parse(savedGame);
-                if (!isValidWordleTarget(gameState.target) || !Array.isArray(gameState.guesses)) {
-                    throw new Error('Invalid saved Wordle game');
-                }
-                const savedGuesses = gameState.guesses
-                    .map(guess => String(guess || '').toUpperCase())
-                    .filter(isValidWordleTarget)
-                    .slice(0, 5);
-                wordleTarget = gameState.target.toUpperCase();
-                wordleGuesses = [];
-                wordleCurrentGuess = '';
-                wordleGameOver = false;
-                wordleRevealing = false;
-                if (gameState.sessionToken) {
-                    activeSessionTokens.wordle_wins = gameState.sessionToken;
-                    wordleSessionReady = Promise.resolve(gameState.sessionToken);
-                } else {
-                    wordleSessionReady = startGameSession('wordle_wins');
-                }
-                
-                renderWordleBoard();
-                renderWordleKeyboard();
-                document.getElementById('wordleMessage').innerText = '';
-                document.getElementById('wordleMessage').className = 'wordle-message';
-                
-                // Replay all guesses to restore board state
-                for (const guess of savedGuesses) {
-                    wordleCurrentGuess = guess;
-                    updateWordleCurrentRow();
-                    const result = checkWordleGuess(guess);
-                    const rowIndex = wordleGuesses.length;
-                    
-                    // Instantly show tiles (no animation)
-                    for (let i = 0; i < 5; i++) {
-                        const tile = document.getElementById(`wordle-tile-${rowIndex}-${i}`);
-                        tile.classList.add(result[i]);
-                    }
-                    
-                    wordleGuesses.push(guess);
-                    updateWordleKeyboard(guess, result);
-                }
-                
-                wordleCurrentGuess = '';
-            } catch(e) {
-                console.log('Failed to restore game:', e);
-                clearWordleSave();
-                initWordle();
-            }
-        }
-        
-        function clearWordleSave() {
-            localStorage.removeItem('wordle_saved_game');
+
+        function leaveWordle() {
+            saveWordleGame();
+            wordleGeneration++;
+            clearTimeout(wordleMessageTimer);
+            closeWordleModal();
+            document.removeEventListener('keydown', wordleKeyHandler);
         }
 
-        function initWordle() {
-            clearWordleSave(); // Clear any saved game when starting new
-            const sourcePool = (WORDLE_ANSWERS_EXTENDED && WORDLE_ANSWERS_EXTENDED.length > 0)
-                ? WORDLE_ANSWERS_EXTENDED
-                : WORDLE_WORDS;
-            const pool = sourcePool.map(word => String(word || '').toUpperCase()).filter(isValidWordleTarget);
-            wordleTarget = pool[Math.floor(Math.random() * pool.length)] || 'ИСКРА';
-            wordleGuesses = [];
-            wordleCurrentGuess = '';
+        function wordleKeyHandler(e) {
+            if (e.ctrlKey || e.altKey || e.metaKey || e.isComposing || wordleModal.classList.contains('visible')) return;
+            if (e.key === 'Enter' && !wordleCurrentGuess && wordleScreen.contains(e.target) && e.target.matches('button:focus-visible')) return;
+            if (e.key === 'Enter' || e.key === 'Backspace') {
+                e.preventDefault();
+                handleWordleKey(e.key === 'Enter' ? 'ВВОД' : '⌫');
+                return;
+            }
+            const enToRu = {
+                'q':'Й','w':'Ц','e':'У','r':'К','t':'Е','y':'Н','u':'Г','i':'Ш','o':'Щ','p':'З','[':'Х',']':'Ъ',
+                'a':'Ф','s':'Ы','d':'В','f':'А','g':'П','h':'Р','j':'О','k':'Л','l':'Д',';':'Ж',"'":'Э',
+                'z':'Я','x':'Ч','c':'С','v':'М','b':'И','n':'Т','m':'Ь',',':'Б','.':'Ю','`':'Е'
+            };
+            const letter = enToRu[e.key.toLowerCase()] || normalizeWordleWord(e.key);
+            if (/^[А-Я]$/.test(letter)) handleWordleKey(letter);
+        }
+
+        function showWordleContinueModal() {
+            const content = document.getElementById('wordleGameOverContent');
+            content.className = 'modal';
+            content.innerHTML = `
+                <h2 style="margin:0 0 10px;">${t('wordle')} · ${wordleLetterCount(wordleLength)}</h2>
+                <p style="color:var(--ui-muted); margin:0 0 20px;">${t('foundUnfinished')}</p>
+                <button class="btn-main" data-spark-onclick="h144">${t('continue')}</button>
+                <button class="btn-secondary" style="margin-top:10px;" data-spark-onclick="h145">${t('newGame')}</button>
+                <button style="margin-top:12px; background:none; border:none; color:var(--ui-muted); font:inherit; cursor:pointer;" data-i18n="cancel" data-spark-onclick="h146">${t('cancel')}</button>
+            `;
+            wordleModal.classList.add('visible');
+        }
+
+        function readWordleSave() {
+            let saved;
+            try { saved = JSON.parse(localStorage.getItem('wordle_saved_game')); }
+            catch (_) { localStorage.removeItem('wordle_saved_game'); return; }
+            if (!saved) return;
+            // Older clients saved one five-letter game directly under this key.
+            const rounds = saved.rounds || { 5: saved };
+            for (const length of WORDLE_LENGTHS) {
+                const round = rounds[length];
+                if (!isValidWordleTarget(round?.target) || round.target.length !== length || !Array.isArray(round.guesses)) continue;
+                const target = normalizeWordleWord(round.target);
+                const guesses = round.guesses.filter(guess => isValidWordleTarget(guess) && guess.length === length).map(normalizeWordleWord);
+                if (guesses.length >= WORDLE_TRIES || guesses.includes(target)) continue;
+                const draft = typeof round.currentGuess === 'string' ? normalizeWordleWord(round.currentGuess) : '';
+                const currentGuess = /^[А-Я]*$/.test(draft) && draft.length <= length ? draft : '';
+                wordleRounds[length] = { target, guesses, currentGuess };
+            }
+            if (WORDLE_LENGTHS.includes(saved.length)) wordleLength = saved.length;
+            else if (wordleRounds[5]) wordleLength = 5;
+            if (typeof saved.sessionToken === 'string' && saved.sessionToken && Object.keys(wordleRounds).length) {
+                activeSessionTokens.wordle_wins = saved.sessionToken;
+                wordleSessionReady = Promise.resolve(saved.sessionToken);
+            }
+        }
+
+        function saveWordleGame() {
+            if (!wordleTarget || wordleGameOver) return;
+            if (wordleGuesses.length || wordleCurrentGuess) {
+                wordleRounds[wordleLength] = { target: wordleTarget, guesses: wordleGuesses, currentGuess: wordleCurrentGuess };
+            } else {
+                delete wordleRounds[wordleLength];
+            }
+            writeWordleRounds();
+        }
+
+        function writeWordleRounds() {
+            if (!Object.keys(wordleRounds).length) {
+                localStorage.removeItem('wordle_saved_game');
+                return;
+            }
+            localStorage.setItem('wordle_saved_game', JSON.stringify({
+                length: wordleLength, rounds: wordleRounds,
+                sessionToken: wordleSessionReady ? activeSessionTokens.wordle_wins || null : null
+            }));
+        }
+
+        function clearWordleSave() {
+            delete wordleRounds[wordleLength];
+            writeWordleRounds();
+        }
+
+        function restoreWordleGame() {
+            initWordle(wordleRounds[wordleLength]);
+        }
+
+        function wordleLetterCount(length) {
+            return t('wordleLetters').replace('{n}', length);
+        }
+
+        function renderWordleLength() {
+            wordleLengthPicker.setAttribute('aria-label', t('wordleLength'));
+            const selected = WORDLE_LENGTHS.indexOf(wordleLength);
+            wordleLengthPicker.querySelector('.segment-glider').style.transform = `translateX(${selected * 100}%)`;
+            for (const button of wordleLengthPicker.querySelectorAll('button')) {
+                const length = Number(button.dataset.length);
+                button.textContent = wordleLetterCount(length);
+                button.classList.toggle('active', length === wordleLength);
+            }
+        }
+
+        wordleLengthPicker.addEventListener('click', event => {
+            const length = Number(event.target.closest('button')?.dataset.length);
+            if (!WORDLE_LENGTHS.includes(length) || length === wordleLength || wordleGameOver || wordleModal.classList.contains('visible')) return;
+            saveWordleGame();
+            wordleLength = length;
+            localStorage.setItem('wordle_length', String(length));
+            restoreWordleGame();
+        });
+
+        function initWordle(saved) {
+            const generation = ++wordleGeneration;
+            const previous = wordleTarget;
+            wordleTarget = saved?.target || chooseWordleTarget(wordleLength, previous);
+            wordleGuesses = saved?.guesses || [];
+            wordleCurrentGuess = saved?.currentGuess || '';
             wordleGameOver = false;
             wordleRevealing = false;
-            wordleSessionReady = startGameSession('wordle_wins');
-            
+            // Spark has one active score session per game. Changing length only pauses the board.
+            if (!wordleSessionReady) {
+                delete activeSessionTokens.wordle_wins;
+                wordleSessionReady = startGameSession('wordle_wins').then(data => data?.session_token || '');
+            }
+            renderWordleLength();
             renderWordleBoard();
-            renderWordleKeyboard();
-            document.getElementById('wordleMessage').innerText = '';
-            document.getElementById('wordleMessage').className = 'wordle-message';
+            for (const button of wordleKeyboard.querySelectorAll('.wordle-key')) {
+                button.classList.remove('correct', 'present', 'absent');
+            }
+            wordleGuesses.forEach((guess, index) => {
+                const result = checkWordleGuess(guess);
+                const row = wordleBoard.children[index];
+                for (let i = 0; i < wordleLength; i++) {
+                    row.children[i].textContent = guess[i];
+                    markWordleTile(row.children[i], result[i]);
+                }
+                updateWordleKeyboard(guess, result);
+            });
+            updateWordleCurrentRow();
+            showWordleMessage();
+            const needsPool = !saved && !wordleAnswers[wordleLength];
+            wordleReady = loadWordleDict().then(() => {
+                if (generation !== wordleGeneration) return;
+                if (needsPool && wordleAnswers[wordleLength]) wordleTarget = chooseWordleTarget(wordleLength, previous);
+                saveWordleGame();
+            });
         }
 
         function renderWordleBoard() {
-            const board = document.getElementById('wordleBoard');
-            board.innerHTML = '';
-            
-            for (let i = 0; i < 6; i++) {
+            wordleBoard.replaceChildren();
+            for (let i = 0; i < WORDLE_TRIES; i++) {
                 const row = document.createElement('div');
                 row.className = 'wordle-row';
                 row.id = `wordle-row-${i}`;
-                
-                for (let j = 0; j < 5; j++) {
+                for (let j = 0; j < wordleLength; j++) {
                     const tile = document.createElement('div');
                     tile.className = 'wordle-tile';
                     tile.id = `wordle-tile-${i}-${j}`;
                     row.appendChild(tile);
                 }
-                board.appendChild(row);
+                wordleBoard.appendChild(row);
             }
-        }
-
-        function renderWordleKeyboard() {
-            const keyboard = document.getElementById('wordleKeyboard');
-            keyboard.innerHTML = '';
-            
-            // Remove old submit button if exists
-            const oldSubmitBtn = document.querySelector('.wordle-submit-btn');
-            if(oldSubmitBtn) oldSubmitBtn.remove();
-            
-            const rows = [
-                ['Й','Ц','У','К','Е','Н','Г','Ш','Щ','З','Х'],
-                ['Ф','Ы','В','А','П','Р','О','Л','Д','Ж','Э'],
-                ['Ъ','Я','Ч','С','М','И','Т','Ь','Б','Ю','⌫']
-            ];
-            
-            rows.forEach(row => {
-                const rowDiv = document.createElement('div');
-                rowDiv.className = 'wordle-kb-row';
-                
-                row.forEach(key => {
-                    const keyBtn = document.createElement('button');
-                    keyBtn.className = 'wordle-key';
-                    keyBtn.innerText = key;
-                    keyBtn.id = `wordle-key-${key}`;
-                    
-                    if (key === '⌫') {
-                        keyBtn.classList.add('wide');
-                    }
-                    
-                    keyBtn.onclick = () => handleWordleKey(key);
-                    rowDiv.appendChild(keyBtn);
-                });
-                
-                keyboard.appendChild(rowDiv);
-            });
-            
-            // Add submit button
-            const submitBtn = document.createElement('button');
-            submitBtn.className = 'wordle-submit-btn';
-            submitBtn.innerText = t('inputBtn');
-            submitBtn.onclick = () => handleWordleKey('ВВОД');
-            keyboard.appendChild(submitBtn);
             fitWordleLayout();
         }
 
-        function fitWordleLayout() {
-            requestAnimationFrame(() => {
-                const screen = document.getElementById('wordle-screen');
-                const container = screen?.querySelector('.wordle-container');
-                const keyboard = document.getElementById('wordleKeyboard');
-                const message = document.getElementById('wordleMessage');
-                if (!screen || !container || !keyboard || !message || !screen.classList.contains('visible')) return;
-
-                const boardGap = container.clientHeight < 560 ? 4 : 6;
-                const reserved = keyboard.offsetHeight + message.offsetHeight + 16;
-                const heightSize = Math.floor((container.clientHeight - reserved - boardGap * 5) / 6);
-                const widthSize = Math.floor((container.clientWidth - 40 - boardGap * 4) / 5);
-                const tileSize = Math.max(24, Math.min(82, heightSize, widthSize));
-                screen.style.setProperty('--wordle-board-gap', `${boardGap}px`);
-                screen.style.setProperty('--wordle-tile-size', `${tileSize}px`);
-            });
+        function renderWordleKeyboard() {
+            wordleKeyboard.replaceChildren();
+            for (const letters of ['ЙЦУКЕНГШЩЗХ', 'ФЫВАПРОЛДЖЭ', 'ЪЯЧСМИТЬБЮ⌫']) {
+                const row = document.createElement('div');
+                row.className = 'wordle-kb-row';
+                row.dataset.tactile = 'off';
+                for (const key of letters) {
+                    const button = document.createElement('button');
+                    button.type = 'button';
+                    button.className = 'wordle-key';
+                    button.dataset.glass = 'off';
+                    button.id = `wordle-key-${key}`;
+                    const face = document.createElement('span');
+                    if (key === '⌫') {
+                        button.setAttribute('aria-label', t('wordleErase'));
+                        face.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H10a3 3 0 0 1-2-.9L1.5 12 8 4.9A3 3 0 0 1 10 4Z"/><path d="m11 9 6 6m0-6-6 6"/></svg>';
+                    } else {
+                        face.textContent = key;
+                        button.lang = 'ru';
+                    }
+                    button.appendChild(face);
+                    button.onclick = () => handleWordleKey(key);
+                    row.appendChild(button);
+                }
+                wordleKeyboard.appendChild(row);
+            }
+            const submit = document.createElement('button');
+            submit.type = 'button';
+            submit.className = 'wordle-submit-btn';
+            submit.textContent = t('inputBtn');
+            submit.onclick = () => handleWordleKey('ВВОД');
+            wordleKeyboard.appendChild(submit);
         }
 
+        function fitWordleLayout() {
+            if (!wordleScreen.classList.contains('visible')) return;
+            const field = wordleBoard.parentElement;
+            const gap = field.clientHeight < 320 || wordleLength === 8 ? 4 : 6;
+            const heightSize = Math.floor((field.clientHeight - gap * (WORDLE_TRIES - 1)) / WORDLE_TRIES);
+            const widthSize = Math.floor((field.clientWidth - gap * (wordleLength - 1)) / wordleLength);
+            const size = Math.max(20, Math.min(82, heightSize, widthSize));
+            const height = Math.max(size, Math.min(heightSize, Math.round(size * 1.18)));
+            wordleScreen.style.setProperty('--wordle-gap', `${gap}px`);
+            wordleScreen.style.setProperty('--wordle-tile', `${size}px`);
+            wordleScreen.style.setProperty('--wordle-height', `${height}px`);
+        }
+
+        if (window.ResizeObserver) new ResizeObserver(fitWordleLayout).observe(wordleBoard.parentElement);
         window.addEventListener('resize', fitWordleLayout);
 
         function handleWordleKey(key) {
-            if (wordleGameOver || wordleRevealing) return;
-            
+            if (wordleGameOver || wordleRevealing || wordleModal.classList.contains('visible')) return;
+            if (key === 'ВВОД') return submitWordleGuess();
             if (key === '⌫') {
+                if (!wordleCurrentGuess) return;
                 wordleCurrentGuess = wordleCurrentGuess.slice(0, -1);
-                updateWordleCurrentRow();
-            } else if (key === 'ВВОД') {
-                submitWordleGuess();
-            } else if (wordleCurrentGuess.length < 5) {
-                wordleCurrentGuess += key;
-                updateWordleCurrentRow();
+            } else {
+                if (wordleCurrentGuess.length >= wordleLength) return;
+                wordleCurrentGuess += normalizeWordleWord(key);
             }
+            showWordleMessage();
+            updateWordleCurrentRow(key !== '⌫');
+            saveWordleGame();
         }
 
-        function updateWordleCurrentRow() {
-            const rowIndex = wordleGuesses.length;
-            
-            for (let i = 0; i < 5; i++) {
-                const tile = document.getElementById(`wordle-tile-${rowIndex}-${i}`);
-                tile.innerText = wordleCurrentGuess[i] || '';
-                tile.className = 'wordle-tile' + (wordleCurrentGuess[i] ? ' filled' : '');
-            }
-        }
-
-        function submitWordleGuess() {
-            if (wordleCurrentGuess.length !== 5) {
-                showWordleMessage(t('enter5Letters'), true);
-                shakeCurrentRow();
-                return;
-            }
-            
-            // Check if word is valid (in dictionary)
-            if (!isValidWordleWord(wordleCurrentGuess)) {
-                showWordleMessage(t('wordNotInDict'), true);
-                shakeCurrentRow();
-                return;
-            }
-            
-            // Block input during reveal
-            reportGameMove('wordle_wins');
-            wordleRevealing = true;
-            
-            const rowIndex = wordleGuesses.length;
-            const guess = wordleCurrentGuess; // Save current guess
-            const result = checkWordleGuess(guess);
-            
-            // Animate reveal
-            revealWordleRow(rowIndex, result);
-            
-            wordleGuesses.push(guess);
-            
-            setTimeout(() => {
-                updateWordleKeyboard(guess, result);
-                
-                if (guess === wordleTarget) {
-                    wordleGameOver = true;
-                    wordleWins++;
-                    localStorage.setItem('wordle_wins', wordleWins);
-                    document.getElementById('wordleWins').innerText = wordleWins;
-                    sendStatToBackend('wordle_wins', wordleWins, {
-                        achievementContext: { attempts: wordleGuesses.length }
-                    });
-                    
-                    // Bounce animation for winning row
-                    setTimeout(() => {
-                        for (let i = 0; i < 5; i++) {
-                            const tile = document.getElementById(`wordle-tile-${rowIndex}-${i}`);
-                            tile.classList.add('bounce');
-                            tile.style.animationDelay = `${i * 0.1}s`;
-                        }
-                    }, 300);
-                    
-                    setTimeout(() => showWordleGameOver(true), 1500);
-                } else if (wordleGuesses.length >= 6) {
-                    wordleGameOver = true;
-                    Promise.resolve(wordleSessionReady).then(() =>
-                        reportTitleGameEvent('wordle_loss', {}, activeSessionTokens.wordle_wins || ''));
-                    setTimeout(() => showWordleGameOver(false), 500);
+        function updateWordleCurrentRow(typed = false) {
+            const row = wordleBoard.children[wordleGuesses.length];
+            if (!row) return;
+            for (let i = 0; i < wordleLength; i++) {
+                const tile = row.children[i];
+                const letter = wordleCurrentGuess[i];
+                // A ghost comes only from a green position in a submitted guess.
+                const known = !letter && wordleGuesses.find(guess => guess[i] === wordleTarget[i]);
+                tile.className = 'wordle-tile';
+                tile.classList.toggle('next', i === wordleCurrentGuess.length);
+                if (known) {
+                    tile.classList.add('ghost');
+                    if (!tile.firstElementChild) {
+                        const hint = document.createElement('span');
+                        hint.textContent = known[i];
+                        tile.replaceChildren(hint);
+                    }
+                    tile.setAttribute('aria-label', `${t('wordleGhost')} ${known[i]}`);
+                } else {
+                    tile.removeAttribute('aria-label');
+                    tile.textContent = letter || '';
+                    if (letter) tile.classList.add('filled');
+                    if (typed && i === wordleCurrentGuess.length - 1) tile.classList.add('typed');
                 }
-                
-                wordleCurrentGuess = '';
-                wordleRevealing = false; // Unblock input after animation
-            }, 5 * 300 + 100);
+            }
         }
 
         function checkWordleGuess(guess) {
-            const result = [];
-            const targetArr = wordleTarget.split('');
-            const guessArr = guess.split('');
-            const used = new Array(5).fill(false);
-            
-            // First pass: correct positions
-            for (let i = 0; i < 5; i++) {
-                if (guessArr[i] === targetArr[i]) {
-                    result[i] = 'correct';
-                    used[i] = true;
-                }
+            const result = Array(guess.length).fill('absent');
+            const remaining = new Map();
+            for (let i = 0; i < guess.length; i++) {
+                const letter = wordleTarget[i];
+                if (guess[i] === letter) result[i] = 'correct';
+                else remaining.set(letter, (remaining.get(letter) || 0) + 1);
             }
-            
-            // Second pass: present but wrong position
-            for (let i = 0; i < 5; i++) {
-                if (result[i]) continue;
-                
-                let found = false;
-                for (let j = 0; j < 5; j++) {
-                    if (!used[j] && guessArr[i] === targetArr[j]) {
-                        result[i] = 'present';
-                        used[j] = true;
-                        found = true;
-                        break;
-                    }
-                }
-                
-                if (!found) {
-                    result[i] = 'absent';
-                }
+            for (let i = 0; i < guess.length; i++) {
+                const count = remaining.get(guess[i]);
+                if (result[i] === 'correct' || !count) continue;
+                result[i] = 'present';
+                remaining.set(guess[i], count - 1);
             }
-            
             return result;
         }
 
-        function revealWordleRow(rowIndex, result) {
-            for (let i = 0; i < 5; i++) {
-                const tile = document.getElementById(`wordle-tile-${rowIndex}-${i}`);
-                
-                setTimeout(() => {
-                    tile.classList.add('reveal');
-                    
-                    setTimeout(() => {
-                        tile.classList.add(result[i]);
-                    }, 250);
-                }, i * 300);
-            }
+        function markWordleTile(tile, status) {
+            tile.classList.remove('filled', 'typed', 'next');
+            tile.classList.add(status);
+            const key = { correct: 'wordleCorrect', present: 'wordlePresent', absent: 'wordleAbsent' }[status];
+            tile.setAttribute('aria-label', `${tile.textContent} · ${t(key)}`);
         }
 
         function updateWordleKeyboard(guess, result) {
-            for (let i = 0; i < 5; i++) {
-                const letter = guess[i].toUpperCase();
-                const key = document.getElementById(`wordle-key-${letter}`);
-                if (!key) {
-                    console.log('Key not found:', letter);
-                    continue;
-                }
-                
-                const currentClass = key.classList.contains('correct') ? 'correct' : 
-                                    key.classList.contains('present') ? 'present' : 
-                                    key.classList.contains('absent') ? 'absent' : '';
-                
-                // Don't downgrade from correct
-                if (currentClass === 'correct') continue;
-                
-                // Don't downgrade from present to absent
-                if (currentClass === 'present' && result[i] === 'absent') continue;
-                
-                // Reset class and apply new one
-                key.classList.remove('correct', 'present', 'absent');
+            const priority = ['absent', 'present', 'correct'];
+            for (let i = 0; i < guess.length; i++) {
+                const key = document.getElementById(`wordle-key-${guess[i]}`);
+                const previous = priority.findIndex(status => key.classList.contains(status));
+                if (previous >= priority.indexOf(result[i])) continue;
+                key.classList.remove(...priority);
                 key.classList.add(result[i]);
             }
         }
 
-        function shakeCurrentRow() {
-            const rowIndex = wordleGuesses.length;
-            const row = document.getElementById(`wordle-row-${rowIndex}`);
-            row.classList.add('shake');
-            setTimeout(() => row.classList.remove('shake'), 400);
+        function showWordleMessage(error = '') {
+            clearTimeout(wordleMessageTimer);
+            wordleMessage.classList.toggle('error', !!error);
+            wordleMessage.textContent = error || t('wordleRule');
+            if (error) {
+                const row = wordleBoard.children[wordleGuesses.length];
+                row.classList.remove('shake');
+                void row.offsetWidth;
+                row.classList.add('shake');
+                wordleMessageTimer = setTimeout(() => showWordleMessage(), 1800);
+            }
+            fitWordleLayout();
         }
 
-        function showWordleMessage(msg, isError = false) {
-            const el = document.getElementById('wordleMessage');
-            el.innerText = msg;
-            el.className = 'wordle-message' + (isError ? ' error' : '');
-            
-            if (isError) {
-                setTimeout(() => {
-                    el.innerText = '';
-                    el.className = 'wordle-message';
-                }, 1500);
+        const wordleMotionOff = () => document.body.classList.contains('lite-mode') ||
+            window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        function afterWordleDelay(callback, delay) {
+            const generation = wordleGeneration;
+            setTimeout(() => {
+                if (generation === wordleGeneration) callback();
+            }, delay);
+        }
+
+        function revealWordleRow(row, result) {
+            const animate = !wordleMotionOff();
+            [...row.children].forEach((tile, i) => {
+                if (!animate) return markWordleTile(tile, result[i]);
+                tile.classList.remove('typed', 'next');
+                tile.style.animationDelay = `${i * 80}ms`;
+                tile.classList.add('reveal');
+                // Switch faces at the edge of the flip, without restarting it.
+                afterWordleDelay(() => markWordleTile(tile, result[i]), i * 80 + 170);
+            });
+            return animate ? 340 + (result.length - 1) * 80 : 0;
+        }
+
+        function finishWordleRound(won) {
+            const attempts = wordleGuesses.length;
+            const session = wordleSessionReady;
+            wordleSessionReady = null;
+            clearWordleSave();
+            if (won) {
+                const wins = ++wordleWins;
+                localStorage.setItem('wordle_wins', String(wins));
+                document.getElementById('wordleWins').textContent = wins;
+                session.then(sessionToken => sendStatToBackend('wordle_wins', wins, {
+                    sessionToken, achievementContext: { attempts }
+                }));
+            } else {
+                session.then(token => reportTitleGameEvent('wordle_loss', {}, token));
             }
+        }
+
+        async function submitWordleGuess() {
+            if (wordleCurrentGuess.length !== wordleLength) {
+                showWordleMessage(t('wordleEnter').replace('{n}', wordleLength));
+                return;
+            }
+            const generation = wordleGeneration;
+            wordleRevealing = true;
+            await wordleReady;
+            if (generation !== wordleGeneration) return;
+            const guess = wordleCurrentGuess;
+            if (!isValidWordleWord(guess)) {
+                wordleRevealing = false;
+                showWordleMessage(t(wordleDictLoaded ? 'wordNotInDict' : 'networkError'));
+                if (!wordleDictLoaded) wordleReady = loadWordleDict();
+                return;
+            }
+            showWordleMessage();
+            wordleSessionReady.then(() => reportGameMove('wordle_wins'));
+            const row = wordleBoard.children[wordleGuesses.length];
+            const result = checkWordleGuess(guess);
+            wordleGuesses.push(guess);
+            wordleCurrentGuess = '';
+            const won = guess === wordleTarget;
+            wordleGameOver = won || wordleGuesses.length === WORDLE_TRIES;
+            if (wordleGameOver) finishWordleRound(won);
+            else saveWordleGame();
+
+            const duration = revealWordleRow(row, result);
+            afterWordleDelay(() => {
+                updateWordleKeyboard(guess, result);
+                wordleRevealing = false;
+                if (!wordleGameOver) {
+                    updateWordleCurrentRow();
+                    return;
+                }
+                if (won && duration) {
+                    [...row.children].forEach((tile, i) => {
+                        tile.classList.remove('reveal');
+                        tile.style.animationDelay = `${i * 50}ms`;
+                        tile.classList.add('bounce');
+                    });
+                }
+                afterWordleDelay(() => showWordleGameOver(won), won && duration ? 850 : 350);
+            }, duration);
         }
 
         function showWordleGameOver(won) {
@@ -12695,9 +12641,6 @@
             } else {
                 attemptsText = n === 1 ? t('attempt1') : t('attempts');
             }
-            
-            // Clear saved game on game over
-            localStorage.removeItem('wordle_saved_game');
             
             const wordleAgain = { text: t('playAgain'), onClick: () => { closeWordleModal(); initWordle(); } };
             const wordleExit = { text: t('exit'), onClick: () => { closeWordleModal(); closeGame('wordle'); } };
