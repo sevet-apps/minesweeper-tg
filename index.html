@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru" data-liquid-glass-available="false">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-//kcPvQISjJ/EZzOhfe2DSFwB3UOQiOOeiYQ6xKa0iw=' 'sha256-ZTaB1lsJRI8cLsVy3L+j9ahq65SGwnDjCveEjnOpAHM=' 'sha256-j4zR/zmaKo5b6HDbR1jVI+rBu/75dGpg5g3f24o2rdQ=' 'sha256-lcXEmml6rHgXXDNlAJpukjDOLUuGIwcmlXtZEIq8W6U=' https://telegram.org https://cdn.jsdelivr.net https://cdn.socket.io https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' https: data: blob:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' data: https://spark-game-backend.onrender.com wss://spark-game-backend.onrender.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://telegram.org; worker-src 'self' blob:; media-src 'self' blob:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-//kcPvQISjJ/EZzOhfe2DSFwB3UOQiOOeiYQ6xKa0iw=' 'sha256-ZTaB1lsJRI8cLsVy3L+j9ahq65SGwnDjCveEjnOpAHM=' 'sha256-j4zR/zmaKo5b6HDbR1jVI+rBu/75dGpg5g3f24o2rdQ=' 'sha256-K623t1OEaFvD1x7b43Hq9cdg7cqPTXZrsWL4q/Yilz0=' https://telegram.org https://cdn.jsdelivr.net https://cdn.socket.io https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' https: data: blob:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' data: https://spark-game-backend.onrender.com wss://spark-game-backend.onrender.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://telegram.org; worker-src 'self' blob:; media-src 'self' blob:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="theme-color" content="#ffffff">
@@ -3635,7 +3635,7 @@
     <link rel="stylesheet" href="assets/block-blast/visuals.css?v=20261026-2">
     <link rel="stylesheet" href="assets/block-blast/picker.css?v=20261026">
     <link rel="stylesheet" href="assets/ui/tokens.css">
-    <link rel="stylesheet" href="assets/ui/app.css?v=20261024">
+    <link rel="stylesheet" href="assets/ui/app.css?v=2026122103">
     <script src="assets/ui/sheets.js?v=2026122102" defer></script>
     <link rel="stylesheet" href="assets/ui/liquid-glass.css?v=20261004">
     <link rel="stylesheet" href="assets/ui/juicy.css?v=2026110804">
@@ -4512,7 +4512,7 @@
             </div>
             <p id="wordleLengthLabel" data-i18n="wordleLength">Длина слова</p>
             <div class="segment-control vertical" style="--ui-options:4" id="wordleLength" role="group" aria-labelledby="wordleLengthLabel" data-i18n-skip>
-                <div class="segment-glider"></div>
+                <div class="segment-glider" id="wordleLengthGlider"></div>
                 <button type="button" class="segment-item active" data-length="5"><span>5</span><span class="ui-option-note"></span></button>
                 <button type="button" class="segment-item" data-length="6"><span>6</span><span class="ui-option-note"></span></button>
                 <button type="button" class="segment-item" data-length="7"><span>7</span><span class="ui-option-note"></span></button>
@@ -10577,7 +10577,19 @@
         let sudoBoard = [], sudoSolution = [], activeDigit = null, sudoLives = 3, sudoFilled = 0; let selectedSudoDiff = 40; let currentSudoMode = 1; let sudoSessionReady = null; let sudokuResultSaving = false;
         function startSudokuCheck() { if(localStorage.getItem('sudo_state')) document.getElementById('modalSudokuResume').classList.add('visible'); else document.getElementById('modalSudoku').classList.add('visible'); }
         function resumeSudoku() { document.getElementById('modalSudokuResume').classList.remove('visible'); document.getElementById('sudoku-screen').classList.add('visible'); beginGamePlaytime('sudoku'); restoreSudokuState(); sudokuResultSaving=false; sudoSessionReady=activeSessionTokens.sudoku_wins ? Promise.resolve({ session_token: activeSessionTokens.sudoku_wins }) : startGameSession('sudoku_wins', { difficulty: selectedSudoDiff }).then(data => { saveSudokuState(); return data; }); }
-        function selectSudokuDiff(diff, btn, index) { selectedSudoDiff = diff; const glider = document.getElementById('sudokuGlider'); glider.style.transform = `translateY(${index * 100}%)`; const items = btn.parentNode.querySelectorAll('.segment-item'); items.forEach(i => i.classList.remove('active')); btn.classList.add('active'); if(vibrationEnabled) tg.HapticFeedback.selectionChanged(); }
+        function selectModeOption(button, index, feedback = true) {
+            const group = button.parentNode;
+            group.querySelector('.segment-glider').style.transform = `translateY(${index * 100}%)`;
+            group.querySelectorAll('.segment-item').forEach(item => item.classList.toggle('active', item === button));
+            if (feedback && vibrationEnabled) {
+                try { tg?.HapticFeedback?.selectionChanged?.(); } catch (_) {}
+            }
+        }
+
+        function selectSudokuDiff(diff, btn, index) {
+            selectedSudoDiff = diff;
+            selectModeOption(btn, index);
+        }
         function startSudoku() { document.getElementById('modalSudoku').classList.remove('visible'); document.getElementById('sudoku-screen').classList.add('visible'); beginGamePlaytime('sudoku'); delete activeSessionTokens.sudoku_wins; generateSudoku(selectedSudoDiff); sudokuResultSaving=false; sudoSessionReady=startGameSession('sudoku_wins', { difficulty: selectedSudoDiff }).then(data => { saveSudokuState(); return data; }); }
         function generateSudoku(holes) {
             if (holes === 30) currentSudoMode = 1; else if (holes === 40) currentSudoMode = 2; else currentSudoMode = 3;
@@ -11572,7 +11584,7 @@
             const controller = new AbortController();
             const timer = setTimeout(() => controller.abort(), 6000);
             try {
-                const response = await fetch(file + '?v=20261221.1', { signal: controller.signal });
+                const response = await fetch(file, { signal: controller.signal });
                 if (!response.ok) return [];
                 const text = await response.text();
                 return text.split(/\r?\n/).filter(isValidWordleTarget).map(normalizeWordleWord);
@@ -11585,14 +11597,14 @@
 
         function loadWordleDict() {
             if (wordleListsReady) return wordleListsReady;
-            const answers = fetchWordleList('wordle_answers.txt').then(words => {
+            const answers = fetchWordleList('wordle_answers.txt?v=20261221.1').then(words => {
                 for (const word of words) wordleValid.add(word);
                 for (const length of WORDLE_LENGTHS) {
                     const pool = words.filter(word => word.length === length);
                     if (pool.length) wordleAnswers[length] = pool;
                 }
             });
-            const dictionary = fetchWordleList('wordle_dict.txt').then(words => {
+            const dictionary = fetchWordleList('wordle_dict.txt?v=2026122103').then(words => {
                 for (const word of words) wordleValid.add(word);
                 wordleDictLoaded = words.length > 0;
             });
@@ -12281,6 +12293,17 @@
         const wordleMessage = document.getElementById('wordleMessage');
         const wordleModal = document.getElementById('modalWordleGameOver');
 
+        function wordleHaptic(kind) {
+            if (!vibrationEnabled) return;
+            const feedback = tg?.HapticFeedback;
+            if (!feedback) return;
+            try {
+                if (kind === 'select') feedback.selectionChanged();
+                else if (kind === 'light' || kind === 'medium') feedback.impactOccurred(kind);
+                else feedback.notificationOccurred(kind);
+            } catch (_) { /* Older Telegram clients may not support haptics. */ }
+        }
+
         function startWordle() {
             if (wordleScreen.classList.contains('visible')) return;
             const length = Number(localStorage.getItem('wordle_length'));
@@ -12291,12 +12314,13 @@
             renderWordleLength();
             wordleSheet.classList.add('visible');
             loadWordleDict();
-            if (vibrationEnabled) tg.HapticFeedback.impactOccurred('light');
+            wordleHaptic('light');
         }
 
         function playWordle(fresh = false) {
             if (!wordleSheet.classList.contains('visible')) return;
             wordleSheet.classList.remove('visible');
+            wordleHaptic('light');
             localStorage.setItem('wordle_length', String(wordleLength));
             if (fresh) clearWordleSave();
             wordleScreen.classList.add('visible');
@@ -12390,25 +12414,29 @@
         }
 
         function renderWordleLength() {
-            const selected = WORDLE_LENGTHS.indexOf(wordleLength);
-            wordleLengthPicker.querySelector('.segment-glider').style.transform = `translateY(${selected * 100}%)`;
             for (const button of wordleLengthPicker.querySelectorAll('button')) {
                 const length = Number(button.dataset.length);
                 const round = wordleRounds[length];
                 button.firstElementChild.textContent = wordleLetterCount(length);
                 button.lastElementChild.textContent = round ? `${round.guesses.length} / ${WORDLE_TRIES}` : '';
-                button.classList.toggle('active', length === wordleLength);
+                if (length === wordleLength) selectModeOption(button, WORDLE_LENGTHS.indexOf(length), false);
             }
+            updateWordleActions();
+        }
+
+        function updateWordleActions() {
             const canResume = !!wordleRounds[wordleLength];
             document.getElementById('wordleNew').hidden = !canResume;
             document.getElementById('wordlePlay').textContent = t(canResume ? 'continue' : 'play');
         }
 
         wordleLengthPicker.addEventListener('click', event => {
-            const length = Number(event.target.closest('button')?.dataset.length);
-            if (!WORDLE_LENGTHS.includes(length) || length === wordleLength || !wordleSheet.classList.contains('visible')) return;
+            const button = event.target.closest('button');
+            const length = Number(button?.dataset.length);
+            if (!WORDLE_LENGTHS.includes(length) || !wordleSheet.classList.contains('visible')) return;
             wordleLength = length;
-            renderWordleLength();
+            selectModeOption(button, WORDLE_LENGTHS.indexOf(length));
+            updateWordleActions();
         });
 
         function initWordle(saved) {
@@ -12564,6 +12592,7 @@
                 if (wordleCurrentGuess.length >= wordleLength) return;
                 wordleCurrentGuess += normalizeWordleWord(key);
             }
+            wordleHaptic('select');
             showWordleMessage();
             updateWordleCurrentRow(key !== '⌫');
             saveWordleGame();
@@ -12635,6 +12664,7 @@
             wordleMessage.classList.toggle('error', !!error);
             wordleMessage.textContent = error;
             if (error) {
+                wordleHaptic('error');
                 const row = wordleBoard.children[wordleGuesses.length];
                 row.classList.remove('shake');
                 void row.offsetWidth;
@@ -12700,6 +12730,7 @@
                 return;
             }
             showWordleMessage();
+            wordleHaptic('medium');
             wordleSessionReady.then(() => reportGameMove('wordle_wins'));
             const row = wordleBoard.children[wordleGuesses.length];
             const result = checkWordleGuess(guess);
@@ -12718,6 +12749,7 @@
                     updateWordleCurrentRow();
                     return;
                 }
+                wordleHaptic(won ? 'success' : 'error');
                 if (won && duration) {
                     [...row.children].forEach((tile, i) => {
                         tile.classList.remove('reveal');
