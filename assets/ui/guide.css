@@ -94,6 +94,31 @@
 .gd-bit:nth-child(4n + 2) { background: #34c759; }
 .gd-bit:nth-child(3n) { height: 6px; border-radius: 50%; }
 
+/* Вордли. Фиксируем только геометрию кадра, цвета и сами элементы берём из игры. */
+.gd-wordle .gd-sizes { top: 12px; padding-block: 12px; }
+.gd-wordle .gd-length { height: 20px; margin: 4px 6px 0; font-size: 15px; line-height: 20px; text-align: left; color: var(--ui-muted); }
+.gd-wordle .gd-play { display: block; width: 100%; margin: 12px 0 0; height: 50px; font-size: 17px; }
+.gd-wordle .wordle-board {
+    --wordle-tile: 48px; --wordle-gap: 5px;
+    position: absolute; top: 44px; left: 50%; transform: translateX(-50%);
+}
+.gd-wordle .wordle-tile { position: relative; transition: none; }
+.gd-wordle.is-calm .gd-cam { transform: none !important; }
+.gd-wordle .gd-focus { background: none; inset: -1px; box-shadow: 0 0 0 1.5px var(--ui-accent); }
+.gd-wordle .wordle-tile > .wordle-tile { position: absolute; inset: -2px; }
+.gd-wordle .wordle-tile.ghost span, .gd-wordle .wordle-key-preview { animation: none; }
+.gd-wordle .wordle-keyboard {
+    --wordle-key-gap: 5px; --wordle-key-height: 44px; --wordle-bottom: 0px;
+    position: absolute; top: 196px; left: 13px; width: 334px;
+    padding: 6px 4px 10px; box-shadow: 0 10px 24px -8px #0003;
+}
+.gd-wordle .wordle-kb-row { height: var(--wordle-key-height); }
+.gd-wordle .wordle-key { font-size: 18px; }
+.gd-wordle .wordle-key > span { border-radius: 7px; transition: none; }
+.gd-wordle .wordle-key-preview { height: calc(100% + 54px); }
+.gd-wordle .wordle-key-preview::after { font-size: 29px; }
+.gd-wordle .wordle-submit-btn { height: 44px; transition: none; }
+
 /* Frosted glass. Only the mask defines the edges. The tint is flat across the band. */
 .gd-touch {
     position: absolute; width: 102px; height: 102px; margin: -51px 0 0 -51px; border-radius: 50%;

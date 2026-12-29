@@ -175,6 +175,24 @@
                 cell.style.gridArea = `${1 + Math.floor(i / 6)} / ${1 + i % 6}`;
                 copy.appendChild(cell);
             }
+        } else if (surface.classList.contains('wordle-keyboard')) {
+            // The ring only spans a few keys. Keep row heights and column
+            // indices so the blurred colours stay lined up with the keyboard.
+            for (const [r, row] of [...surface.children].entries()) {
+                if (row.classList.contains('wordle-submit-btn')) {
+                    copy.appendChild(row.cloneNode(true));
+                    continue;
+                }
+                const strip = row.cloneNode(false);
+                for (const [c, key] of [...row.children].entries()) {
+                    const [x, y] = keyPoint(r, c);
+                    if (Math.abs(x - point[0]) > 79 || Math.abs(y - point[1]) > 88) continue;
+                    const cap = key.cloneNode(true);
+                    cap.style.gridColumn = c + 1;
+                    strip.appendChild(cap);
+                }
+                copy.appendChild(strip);
+            }
         } else {
             for (const item of surface.children) {
                 const includeContent = !item.classList.contains('gd-game-title');
@@ -343,13 +361,18 @@
         t.show(result, 1840, 4130, 290);
         t.move(result, [[1840, 'translateY(24px) scale(.8)', spring], [2370, 'translateY(0) scale(1)'],
             [4130, 'translateY(0) scale(1)'], [4450, 'translateY(-8px) scale(.95)']]);
-        // A short, deterministic burst confined to the card. No canvas or requests.
+        confetti(t, 1730);
+    }
+
+    // A short, deterministic burst confined to the card. No canvas or requests.
+    function confetti(t, at, top = 297) {
         for (let i = 0; i < 22; i++) {
             const bit = document.createElement('i');
             bit.className = 'gd-bit';
+            bit.style.top = top + 'px';
             const x = (1 - 2 * (i % 2)) * (44 + (i * 43) % 133);
             const y = 110 + (i * 29) % 158;
-            const start = 1730 + (i % 5) * 55;
+            const start = at + (i % 5) * 55;
             t.cam.appendChild(bit);
             t.show(bit, start, start + 1130, 210);
             t.move(bit, [[start, 'translate(0,0) rotate(0deg)', 'cubic-bezier(.14,.66,.36,1)'],
@@ -359,8 +382,8 @@
     }
     const tGame = key => t(key);
 
-    function difficulty(t) {
-        const sheet = document.getElementById('modalSaper');
+    function sizePicker(t, id) {
+        const sheet = document.getElementById(id);
         const panel = document.createElement('div');
         panel.className = 'gd-sizes';
         const title = copyUi(sheet.querySelector('.ui-sheet-heading h2'), 'gd-game-title');
@@ -374,6 +397,11 @@
         });
         panel.append(title, picker);
         t.cam.appendChild(panel);
+        return { sheet, panel, picker, options };
+    }
+
+    function difficulty(t) {
+        const { panel, picker, options } = sizePicker(t, 'modalSaper');
         const aim = [180, 157, 1.085];
         t.camera([230, home], [945, aim], [1910, aim], [2730, home]);
         t.touch([180, 146], aim, 1210, { surface: panel });
@@ -404,7 +432,277 @@
         ]
     };
 
-    const SHEET_OF = { saper: 'modalSaper' };
+    // Одна партия на все карточки. Поле, раскладка, всплывающие буквы и
+    // проверка слов общие с игрой. В примере нет доступа к текущему ответу.
+    const example = { first: 'СТОЛБ', answer: 'СЛОВО' };
+    const keyPoint = (row, col) => [17 + (col + .5) * 326 / 11, 224 + row * 44];
+    const typingView = [184, 201, 1.045];
+    const enterView = [180, 267, 1.28];
+    const rowView = [180, 113, 1.2];
+
+    function wordleTable(t, { keyboard = false, checked = false } = {}) {
+        const board = copyUiShell('wordleBoard');
+        renderWordleBoard(board, example.first.length);
+        const rows = [...board.children];
+        const result = checkWordleGuess(example.first, example.answer);
+        t.cam.appendChild(board);
+        const keys = new Map();
+        let pad;
+        if (keyboard) {
+            pad = copyUiShell('wordleKeyboard');
+            renderWordleKeyboard(pad);
+            t.cam.appendChild(pad);
+            for (const [r, row] of [...pad.querySelectorAll('.wordle-kb-row')].entries()) {
+                for (const [c, key] of [...row.children].entries()) {
+                    keys.set(key.textContent, { key, point: keyPoint(r, c) });
+                }
+            }
+            // Frame the two live rows over the keyboard. Reveal the rest of
+            // the six-row board as the keyboard moves down after submission.
+            for (const row of rows.slice(2)) row.style.opacity = 0;
+        }
+        if (checked) {
+            [...rows[0].children].forEach((tile, i) => {
+                const letter = example.first[i];
+                tile.textContent = letter;
+                markWordleTile(tile, result[i]);
+                keys.get(letter)?.key.classList.add(result[i]);
+            });
+        }
+        return { board, rows, result, pad, keys };
+    }
+
+    function copyUiShell(id) {
+        const node = document.getElementById(id).cloneNode(false);
+        node.removeAttribute('id');
+        return node;
+    }
+
+    function wordLength(t) {
+        const { sheet, panel, picker, options } = sizePicker(t, 'modalWordle');
+        picker.before(copyUi(sheet.querySelector('#wordleLengthLabel'), 'gd-length'));
+        for (const item of options) {
+            item.firstElementChild.textContent = wordleLetterCount(Number(item.dataset.length));
+            item.lastElementChild.textContent = '';
+        }
+        const play = copyUi(sheet.querySelector('#wordlePlay'), 'gd-play');
+        play.textContent = tGame('play');
+        panel.appendChild(play);
+        const pickView = [180, 153, 1.1];
+        const playView = [180, 252, 1.14];
+        t.camera([220, home], [810, pickView], [1460, pickView], [2160, playView],
+            [2730, playView], [3470, home]);
+        t.touch([147, 126], pickView, 1110, { surface: panel });
+        t.press(options[0], 1110);
+        t.touch([250, 349], playView, 2510, { surface: panel });
+        t.press(play, 2510);
+        slide(t, picker, 'Y', 1, 0, 1200, 3800);
+        t.track(panel, null, [
+            [2700, { transform: 'translateY(0)', opacity: 1 }, glide],
+            [3160, { transform: 'translateY(106px)', opacity: 0 }],
+            [4490, { transform: 'translateY(48px)', opacity: 0 }, settle],
+            [5050, { transform: 'translateY(0)', opacity: 1 }]
+        ]);
+        const { rows } = wordleTable(t);
+        rows.forEach((row, i) => {
+            const start = 2900 + i * 57;
+            t.show(row, start, 4260 + i * 28, 245);
+            t.move(row, [[start, 'translateY(36px)', settle], [start + 485, 'translateY(0)']]);
+        });
+    }
+
+    // Render the moving hint below the matching cell. A hint is never
+    // entered for the player, and disappears as that position is typed.
+    function hintLetter(t, tile, letter, appear, typed, reset) {
+        tile.classList.add('ghost');
+        const hint = document.createElement('span');
+        hint.textContent = letter;
+        tile.appendChild(hint);
+        if (appear) {
+            t.show(hint, appear, reset, 260);
+            t.move(hint, [[appear, 'translateY(-38%)', settle], [appear + 260, 'translateY(0)']]);
+        } else if (typed) {
+            t.fade(hint, [[typed - 1, 1], [typed, 0], [reset + 150, 0], [reset + 325, 1]]);
+        }
+    }
+
+    function letterFace(tile, letter, state) {
+        const face = document.createElement('span');
+        face.className = 'wordle-tile ' + state;
+        face.textContent = letter;
+        tile.appendChild(face);
+        return face;
+    }
+
+    // Keep the 100 ms typing pop, 400 ms flip, 300 ms stagger and the
+    // winning bounce on the same seekable clock as the camera.
+    function wordRow(t, row, word, { typed = [], reveal, won = false, reset }) {
+        const marks = reveal && checkWordleGuess(word, example.answer);
+        [...row.children].forEach((tile, i) => {
+            if (i >= word.length) return;
+            const at = typed[i];
+            const face = letterFace(tile, word[i], 'filled');
+            const motion = [];
+            if (at) {
+                t.fade(face, [[at - 1, 0], [at, 1], [reset, 1], [reset + 170, 0]]);
+                motion.push([at, scale(1), 'ease'], [at + 50, scale(1.1), 'ease'], [at + 100, scale(1)]);
+            }
+            if (reveal) {
+                const flip = reveal + i * 300;
+                const back = letterFace(tile, word[i], marks[i]);
+                t.fade(back, [[flip + 199, 0], [flip + 200, 1], [reset, 1], [reset + 170, 0]]);
+                motion.push([flip, 'rotateX(0deg)', 'ease'], [flip + 200, 'rotateX(90deg)', 'ease'],
+                    [flip + 400, 'rotateX(0deg)']);
+                if (won) {
+                    const start = reveal + 1900 + i * 100;
+                    for (const [ms, y] of [[0, 0], [100, 0], [200, -15], [250, 3], [300, -8], [400, 2], [500, 0]]) {
+                        motion.push([start + ms, 'translateY(' + y + 'px)', 'ease']);
+                    }
+                }
+            }
+            if (motion.length) t.move(tile, motion);
+        });
+    }
+
+    function typeLetters(t, table, word, start, from, to, submit) {
+        const { pad, keys } = table;
+        const typed = [];
+        const caps = [];
+        for (let i = from; i < to; i++) {
+            const { key, point } = keys.get(word[i]);
+            const down = start + (i - from) * 590;
+            t.touch(point, typingView, down, { surface: pad });
+            typed[i] = down + 100;
+            caps.push({ key, down });
+        }
+        if (submit) {
+            t.touch([250, 361], enterView, submit, { surface: pad });
+            t.press(pad.querySelector('.wordle-submit-btn'), submit);
+        }
+        // Take all glass samples before inserting the temporary key previews.
+        for (const { key, down } of caps) {
+            const preview = wordlePreview.cloneNode(true);
+            attachWordlePreview(key, preview);
+            t.fade(preview, [[down - 25, 0], [down + 10, 1], [down + 165, 1], [down + 222, 0]]);
+            t.move(preview, [[down - 25, 'scale(.92,.8)', 'ease-out'], [down + 40, scale(1)]]);
+        }
+        return typed;
+    }
+
+    function submitView(t, table, submit, reset) {
+        t.camera([90, home], [635, typingView], [submit - 770, typingView],
+            [submit - 245, enterView], [submit + 175, enterView], [submit + 900, rowView],
+            [reset - 230, rowView], [reset + 460, home]);
+        t.move(table.pad, [[submit + 205, 'translateY(0)', glide], [submit + 850, 'translateY(240px)'],
+            [reset - 95, 'translateY(240px)', glide], [reset + 460, 'translateY(0)']]);
+        for (const [i, row] of table.rows.slice(2).entries()) t.show(row, submit + 380 + i * 62, reset - 120, 265);
+    }
+
+    function firstWord(t) {
+        const table = wordleTable(t, { keyboard: true });
+        const submit = 4170, reset = 6620;
+        const typed = typeLetters(t, table, example.first, 850, 0, 5, submit);
+        submitView(t, table, submit, reset);
+        wordRow(t, table.rows[0], example.first, { typed, reveal: submit + 590, reset });
+        table.result.forEach((state, i) => {
+            if (state === 'correct') hintLetter(t, table.rows[1].children[i], example.first[i], submit + 2190, 0, reset);
+        });
+    }
+
+    function correctPlace(t) {
+        const { rows, result } = wordleTable(t);
+        const focus = [153, 108, 1.55];
+        t.camera([140, home], [890, rowView], [2240, rowView], [3080, focus], [4010, focus], [5040, home]);
+        wordRow(t, rows[0], example.first, { reveal: 580, reset: 4800 });
+        result.forEach((state, i) => {
+            if (state === 'correct') {
+                hintLetter(t, rows[1].children[i], example.first[i], 2180 + i * 58, 0, 4610);
+                const stop = 2950 + i * 100;
+                t.move(rows[1].children[i], [[stop, scale(1), 'ease'], [stop + 190, scale(1.09), settle], [stop + 560, scale(1)]]);
+            } else {
+                t.fade(rows[0].children[i], [[2150, 1], [2710, .35], [4010, .35], [4680, 1]]);
+            }
+        });
+    }
+
+    function secondRow(t, table, typed, reset, reveal) {
+        const { rows, result } = table;
+        const word = reveal ? example.answer : example.answer.slice(0, 2);
+        result.forEach((state, i) => {
+            if (state === 'correct' && (typed[i] || i >= word.length)) {
+                hintLetter(t, rows[1].children[i], example.first[i], 0, typed[i], reset);
+            }
+        });
+        wordRow(t, rows[1], word, { typed, reset, reveal, won: !!reveal });
+    }
+
+    function wrongPlace(t) {
+        const table = wordleTable(t, { keyboard: true, checked: true });
+        const start = [207, 113, 1.55], end = [153, 111, 1.55];
+        t.camera([140, home], [815, start], [1410, start], [2120, typingView],
+            [3240, typingView], [3990, end], [4600, end], [5390, home]);
+        const amber = table.rows[0].children[table.result.indexOf('present')];
+        t.move(amber, [[600, scale(1), 'ease'], [915, scale(1.13), settle], [1410, scale(1)]]);
+        const typed = typeLetters(t, table, example.answer, 2400, 0, 2);
+        secondRow(t, table, typed, 4880);
+    }
+
+    function greyKeys(t) {
+        const table = wordleTable(t, { keyboard: true, checked: true });
+        secondRow(t, table, []);
+        const top = [180, 118, 1.18], bottom = [222, 276, 1.53];
+        t.camera([130, home], [880, top], [1540, top], [2490, bottom], [3670, bottom], [4710, home]);
+        table.result.forEach((state, i) => {
+            if (state !== 'absent') return;
+            const tile = table.rows[0].children[i];
+            const key = table.keys.get(example.first[i]).key.firstElementChild;
+            const delay = i * 70;
+            for (const [node, at, until] of [[tile, 630 + delay, 1550], [key, 2300 + delay, 3560]]) {
+                const focus = document.createElement('i');
+                focus.className = 'gd-focus';
+                node.appendChild(focus);
+                t.show(focus, at, until, 185);
+                t.move(node, [[at, scale(1), 'ease'], [at + 230, scale(1.12), settle], [at + 680, scale(1)]]);
+            }
+        });
+    }
+
+    function solveWord(t) {
+        const table = wordleTable(t, { keyboard: true, checked: true });
+        const submit = 3040, reset = 6930;
+        const typed = typeLetters(t, table, example.answer, 850, 2, 5, submit);
+        submitView(t, table, submit, reset);
+        secondRow(t, table, typed, reset, submit + 590);
+        confetti(t, 5290, 214);
+    }
+
+    const wordleSteps = [
+        [wordLength, 5100, 1560], [firstWord, 7140, 3610], [correctPlace, 5160, 3520],
+        [wrongPlace, 5460, 3440], [greyKeys, 4830, 3050], [solveWord, 7460, 6870]
+    ];
+    const wordleCopy = {
+        ru: [
+            ['Угадай слово', 'У тебя 6 попыток. Выбери длину слова от 5 до 8 букв и нажми «Играть».'],
+            ['Первое слово', 'Набери существительное в единственном числе и нажми «Ввод». Попробуем «СТОЛБ».'],
+            ['Зелёные буквы', '«С» и «О» уже на своих местах. Их тени в следующей строке подскажут, куда вписать эти буквы.'],
+            ['Переставь букву', 'Жёлтая «Л» есть в слове, но не на четвёртом месте. Попробуем поставить её второй.'],
+            ['Сверяйся с клавиатурой', 'Серых «Т» и «Б» в слове нет. Клавиатура запоминает цвета всех проверенных букв.'],
+            ['Слово угадано!', 'Буквы могут повторяться. В слове «СЛОВО» две «О». Вся строка зелёная — это победа!']
+        ],
+        en: [
+            ['Guess the word', 'You have 6 tries. Choose a word length from 5 to 8 letters and tap Play.'],
+            ['Your first guess', 'Type a Russian noun in the singular and tap Enter. Let’s try СТОЛБ.'],
+            ['Green means correct', 'С and О are in the right spots. Their outlines in the next row show where to type them again.'],
+            ['Move the yellow letter', 'Л is in the word, but not in fourth place. Let’s try it in the second spot.'],
+            ['Check the keyboard', 'The grey letters Т and Б aren’t in the word. The keyboard remembers the colours of all the letters you’ve tried.'],
+            ['You got it!', 'Letters can repeat. СЛОВО has two О’s. When the entire row turns green, you win!']
+        ]
+    };
+
+    const GUIDES = {
+        saper: { sheet: 'modalSaper', pattern: 'bgPatternSaper', steps, copy },
+        wordle: { sheet: 'modalWordle', pattern: 'bgPatternWordle', steps: wordleSteps, copy: wordleCopy }
+    };
     let active = null;
     function close() {
         if (!active) return false;
@@ -425,12 +723,13 @@
     }
 
     function open(game) {
-        if (game !== 'saper') return;
+        if (!Object.hasOwn(GUIDES, game)) return;
         close();
+        const guide = GUIDES[game];
         const previous = document.activeElement;
-        const pages = copy[lang()] || copy.en;
+        const pages = guide.copy[lang()] || guide.copy.en;
         const root = document.createElement('div');
-        root.className = 'gd-overlay jc-g-saper';
+        root.className = `gd-overlay jc-g-${game}`;
         root.setAttribute('role', 'dialog');
         root.setAttribute('aria-modal', 'true');
         root.setAttribute('aria-label', ui('guide'));
@@ -447,7 +746,8 @@
                 <div class="gd-dots" aria-hidden="true">${pages.map(() => '<i></i>').join('')}</div>
                 <button class="gd-next" type="button"><span class="gd-fill"></span><span class="gd-next-text"></span></button>
             </div>`;
-        const pattern = document.getElementById('bgPatternSaper')?.style.backgroundImage;
+        if (game === 'wordle') root.classList.add('gd-wordle');
+        const pattern = document.getElementById(guide.pattern)?.style.backgroundImage;
         if (pattern) root.style.setProperty('--gd-pattern', pattern);
         const vp = root.querySelector('.gd-viewport');
         const track = root.querySelector('.gd-track');
@@ -462,7 +762,7 @@
         function prepare(i) {
             if (i < 0 || i > last) return;
             if (scenes.has(i)) { scenes.get(i).reset(); return; }
-            const [draw, duration, still] = steps[i];
+            const [draw, duration, still] = guide.steps[i];
             const stage = cards[i].querySelector('.gd-stage');
             const scene = timeline(stage, duration, still);
             draw(scene);
@@ -474,6 +774,7 @@
             root.style.setProperty('--gd-scale', ratio);
         };
         function go(i, silent = false) {
+            root.classList.toggle('is-calm', !!calm());
             track.classList.remove('is-dragging');
             const to = Math.max(0, Math.min(last, i));
             track.style.transform = `translate3d(${-to * 100}%,0,0)`;
@@ -565,7 +866,7 @@
         };
         const motionChanged = () => go(index, true);
         const resize = typeof ResizeObserver === 'function' ? new ResizeObserver(updateScale) : null;
-        const modal = document.getElementById(SHEET_OF[game]);
+        const modal = document.getElementById(guide.sheet);
         const wasInert = modal.inert;
         active = { root, scenes, previous, clean() {
             resize?.disconnect();
@@ -581,8 +882,9 @@
             if (index < last) go(index + 1);
             else {
                 close();
-                if (!modal.classList.contains('visible')) openGameModal(game);
-                else haptic('light');
+                if (modal.classList.contains('visible')) haptic('light');
+                else if (game === 'wordle') startWordle();
+                else openGameModal(game);
             }
         };
         window.addEventListener('keydown', keydown, true);
@@ -603,8 +905,8 @@
     }
 
     function mountButtons() {
-        for (const [g, id] of Object.entries(SHEET_OF)) {
-            const heading = document.querySelector(`#${id} .ui-sheet-heading`);
+        for (const [g, guide] of Object.entries(GUIDES)) {
+            const heading = document.querySelector(`#${guide.sheet} .ui-sheet-heading`);
             if (!heading || heading.querySelector('.gd-info')) continue;
             const b = document.createElement('button');
             b.type = 'button';
@@ -615,7 +917,7 @@
             heading.querySelector('.ui-close')?.before(b);
         }
     }
-    window.SparkGuide = { open, close, has: g => !!GUIDES[g] };
+    window.SparkGuide = { open, close, has: g => Object.hasOwn(GUIDES, g) };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountButtons);
     else mountButtons();
 })();

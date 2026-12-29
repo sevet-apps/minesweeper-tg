@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru" data-liquid-glass-available="false">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-//kcPvQISjJ/EZzOhfe2DSFwB3UOQiOOeiYQ6xKa0iw=' 'sha256-ZTaB1lsJRI8cLsVy3L+j9ahq65SGwnDjCveEjnOpAHM=' 'sha256-j4zR/zmaKo5b6HDbR1jVI+rBu/75dGpg5g3f24o2rdQ=' 'sha256-cMQkPx7XulH88yh039rdsOiCDmTHAiTpsWEG1bTD2m8=' https://telegram.org https://cdn.jsdelivr.net https://cdn.socket.io https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' https: data: blob:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' data: https://spark-game-backend.onrender.com wss://spark-game-backend.onrender.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://telegram.org; worker-src 'self' blob:; media-src 'self' blob:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-//kcPvQISjJ/EZzOhfe2DSFwB3UOQiOOeiYQ6xKa0iw=' 'sha256-ZTaB1lsJRI8cLsVy3L+j9ahq65SGwnDjCveEjnOpAHM=' 'sha256-j4zR/zmaKo5b6HDbR1jVI+rBu/75dGpg5g3f24o2rdQ=' 'sha256-v+DRRwqxRF1EllsjNGccJu/2QJvZ0mMViz1IC5D5dO8=' https://telegram.org https://cdn.jsdelivr.net https://cdn.socket.io https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' https: data: blob:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' data: https://spark-game-backend.onrender.com wss://spark-game-backend.onrender.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://telegram.org; worker-src 'self' blob:; media-src 'self' blob:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="theme-color" content="#ffffff">
@@ -2379,7 +2379,7 @@
             max-height: calc(100% - var(--wordle-top));
             padding-bottom: max(24px, var(--wordle-bottom));
         }
-        #wordle-screen {
+        #wordle-screen, .gd-wordle {
             --wordle-gap: 6px;
             --wordle-tile: 48px;
             --wordle-green: #6aaa64;
@@ -2393,10 +2393,12 @@
             --wordle-key-height: clamp(42px, 6.35vh, 54px);
             font-family: var(--ui-font);
             color: var(--ui-text);
+        }
+        #wordle-screen {
             padding-inline: calc(12px + max(env(safe-area-inset-left, 0px), var(--tg-safe-area-inset-left, 0px)) + var(--tg-content-safe-area-inset-left, 0px))
                             calc(12px + max(env(safe-area-inset-right, 0px), var(--tg-safe-area-inset-right, 0px)) + var(--tg-content-safe-area-inset-right, 0px));
         }
-        [data-theme="dark"] #wordle-screen {
+        [data-theme="dark"] #wordle-screen, [data-theme="dark"] .gd-wordle {
             --wordle-absent: #3a3a3c;
             --wordle-hint: rgb(126 205 119 / .72);
             --wordle-pad: var(--ui-surface);
@@ -2530,7 +2532,7 @@
             -webkit-tap-highlight-color: transparent;
         }
         /* Keep the tap area clear even when the glass theme colours guessed keys. */
-        #wordleKeyboard .wordle-key { background: transparent !important; }
+        #wordleKeyboard .wordle-key, .gd-wordle .wordle-keyboard .wordle-key { background: transparent !important; }
         .wordle-key > span {
             position: relative;
             display: grid;
@@ -3644,7 +3646,7 @@
     <script src="assets/ui/sheets.js?v=2026122102" defer></script>
     <link rel="stylesheet" href="assets/ui/liquid-glass.css?v=20261004">
     <link rel="stylesheet" href="assets/ui/juicy.css?v=2026110804">
-    <link rel="stylesheet" href="assets/ui/guide.css?v=2026123002">
+    <link rel="stylesheet" href="assets/ui/guide.css?v=2026123003">
     <script src="assets/ui/juicy.js?v=2026122102" defer></script>
     <script src="assets/ui/tactile.js?v=2026111401" defer></script>
     <script src="assets/ui/streak-core.js?v=2026110803" defer></script>
@@ -3652,7 +3654,7 @@
     <script src="assets/ui/toast.js?v=2026110803" defer></script>
     <script src="assets/ui/result.js?v=2026110803" defer></script>
     <script src="assets/ui/share-card.js?v=2026110803" defer></script>
-    <script src="assets/ui/guide.js?v=2026123002" defer></script>
+    <script src="assets/ui/guide.js?v=2026123003" defer></script>
     <script src="assets/ui/liquid-glass.js?v=20261004-paused" defer></script>
     <script src="assets/ui/native-back.js?v=20261001"></script>
     <script src="assets/ui/player-presence.js?v=2026122102"></script>
@@ -12480,21 +12482,23 @@
             });
         }
 
-        function renderWordleBoard() {
-            wordleBoard.replaceChildren();
+        // The tutorial renders the same elements into an inert, detached board.
+        // Only the live game owns IDs, layout observers and input handlers.
+        function renderWordleBoard(board = wordleBoard, length = wordleLength) {
+            board.replaceChildren();
             for (let i = 0; i < WORDLE_TRIES; i++) {
                 const row = document.createElement('div');
                 row.className = 'wordle-row';
-                row.id = `wordle-row-${i}`;
-                for (let j = 0; j < wordleLength; j++) {
+                if (board === wordleBoard) row.id = `wordle-row-${i}`;
+                for (let j = 0; j < length; j++) {
                     const tile = document.createElement('div');
                     tile.className = 'wordle-tile';
-                    tile.id = `wordle-tile-${i}-${j}`;
+                    if (board === wordleBoard) tile.id = `wordle-tile-${i}-${j}`;
                     row.appendChild(tile);
                 }
-                wordleBoard.appendChild(row);
+                board.appendChild(row);
             }
-            fitWordleLayout();
+            if (board === wordleBoard) fitWordleLayout();
         }
 
         // A single non-interactive preview follows the latest finger. The native
@@ -12503,7 +12507,6 @@
         wordlePreview.className = 'wordle-key-preview';
         wordlePreview.setAttribute('aria-hidden', 'true');
         wordlePreview.innerHTML = '<svg viewBox="0 0 56 108" preserveAspectRatio="none"><path/></svg>';
-        const wordlePreviewShape = wordlePreview.querySelector('path');
         let wordlePreviewPointer = null;
         let wordlePreviewTimer = 0;
 
@@ -12519,13 +12522,17 @@
             const button = event.target.closest('.wordle-key[lang="ru"]');
             if (!button || wordleGameOver || wordleRevealing || wordleCurrentGuess.length >= wordleLength) return;
             wordlePreviewPointer = event.pointerId;
-            wordlePreview.dataset.letter = button.textContent;
+            attachWordlePreview(button, wordlePreview);
+        });
+
+        function attachWordlePreview(button, preview) {
+            preview.dataset.letter = button.textContent;
             // End keys expand inwards, keeping the full letter on the screen.
-            wordlePreviewShape.setAttribute('d', button.matches(':first-child, :last-child')
+            preview.querySelector('path').setAttribute('d', button.matches(':first-child, :last-child')
                 ? 'M12 0H44Q56 0 56 12V43C56 58 30 53 30 67V99Q30 108 21 108H9Q0 108 0 99V12Q0 0 12 0Z'
                 : 'M12 0H44Q56 0 56 12V43C56 57 43 54 43 67V99Q43 108 34 108H22Q13 108 13 99V67C13 54 0 57 0 43V12Q0 0 12 0Z');
-            button.firstElementChild.appendChild(wordlePreview);
-        });
+            button.firstElementChild.appendChild(preview);
+        }
         document.addEventListener('pointerup', event => {
             if (event.pointerId === wordlePreviewPointer) {
                 wordlePreviewTimer = setTimeout(hideWordlePreview, 90);
@@ -12537,8 +12544,9 @@
         window.addEventListener('blur', hideWordlePreview);
         document.addEventListener('visibilitychange', hideWordlePreview);
 
-        function renderWordleKeyboard() {
-            wordleKeyboard.replaceChildren();
+        function renderWordleKeyboard(keyboard = wordleKeyboard) {
+            const live = keyboard === wordleKeyboard;
+            keyboard.replaceChildren();
             for (const letters of ['ЙЦУКЕНГШЩЗХ', 'ФЫВАПРОЛДЖЭ', 'ЪЯЧСМИТЬБЮ⌫']) {
                 const row = document.createElement('div');
                 row.className = 'wordle-kb-row';
@@ -12548,7 +12556,7 @@
                     button.type = 'button';
                     button.className = 'wordle-key';
                     button.dataset.glass = 'off';
-                    button.id = `wordle-key-${key}`;
+                    if (live) button.id = `wordle-key-${key}`;
                     const face = document.createElement('span');
                     if (key === '⌫') {
                         button.setAttribute('aria-label', t('wordleErase'));
@@ -12558,17 +12566,19 @@
                         button.lang = 'ru';
                     }
                     button.appendChild(face);
-                    button.onclick = () => handleWordleKey(key);
+                    if (live) button.onclick = () => handleWordleKey(key);
+                    else button.tabIndex = -1;
                     row.appendChild(button);
                 }
-                wordleKeyboard.appendChild(row);
+                keyboard.appendChild(row);
             }
             const submit = document.createElement('button');
             submit.type = 'button';
             submit.className = 'wordle-submit-btn';
             submit.textContent = t('inputBtn');
-            submit.onclick = () => handleWordleKey('ВВОД');
-            wordleKeyboard.appendChild(submit);
+            if (live) submit.onclick = () => handleWordleKey('ВВОД');
+            else submit.tabIndex = -1;
+            keyboard.appendChild(submit);
         }
 
         function fitWordleLayout() {
@@ -12629,11 +12639,11 @@
             }
         }
 
-        function checkWordleGuess(guess) {
+        function checkWordleGuess(guess, target = wordleTarget) {
             const result = Array(guess.length).fill('absent');
             const remaining = new Map();
             for (let i = 0; i < guess.length; i++) {
-                const letter = wordleTarget[i];
+                const letter = target[i];
                 if (guess[i] === letter) result[i] = 'correct';
                 else remaining.set(letter, (remaining.get(letter) || 0) + 1);
             }
