@@ -121,7 +121,8 @@
 
 /* Судоку. На сетке из игры клетки имеют шаг 30, на панели цифр — 32. */
 .jc-g-sudoku .gd-sizes { top: 34px; padding-block: 12px; }
-.gd-sudoku-game { position: absolute; inset: 0; }
+/* Линии блоков и подсветка не должны выходить из слоя поля поверх окна победы. */
+.gd-sudoku-game { position: absolute; inset: 0; isolation: isolate; }
 .is-calm .gd-sudoku-game :is(.gd-sudo-header, .gd-sudo-pad) { opacity: 1 !important; }
 .gd-sudoku-game::before, .gd-sudoku-paper::before {
     content: ""; position: absolute; inset: 8px 28px; border-radius: 22px;
