@@ -64,7 +64,7 @@
 
         // Gram, 9.18–9.85 s (60 fps). The rim contracts with the finger.
         // A 500 ms hold matches the input threshold in initSaper.
-        function touch(point, view, down, hold = false) {
+        function touch(point, view, down, { hold = false, surface } = {}) {
             const [x, y] = project(point, view);
             const ring = document.createElement('i');
             ring.className = 'gd-touch';
@@ -72,16 +72,22 @@
             ring.style.top = y + 'px';
             stage.appendChild(ring);
             const up = down + (hold ? 500 : 100);
-            move(ring, [
-                [down - 370, scale(.51), settle], [down - 155, scale(1)],
-                [down - 134, scale(1), 'cubic-bezier(.42,0,.38,1)'], [down, scale(.53)],
-                [up, scale(.53), 'cubic-bezier(.2,.52,.33,1)'], [up + 235, scale(.87)]
-            ]);
-            fade(ring, [[down - 370, 0], [down - 265, .72], [down - 134, .76], [down, 1], [up, 1], [up + 235, 0]]);
+            const motion = [
+                [down - 370, .51, settle], [down - 155, 1],
+                [down - 134, 1, 'cubic-bezier(.42,0,.38,1)'], [down, .53],
+                [up, .53, 'cubic-bezier(.2,.52,.33,1)'], [up + 235, .87]
+            ];
+            move(ring, motion.map(([ms, k, ease]) => [ms, scale(k), ease]));
+            fade(ring, [[down - 370, 0], [down - 205, 1], [up, 1], [up + 235, 0]]);
             if (hold) {
                 ring.innerHTML = '<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" pathLength="100"/></svg>';
                 track(ring.firstChild.firstChild, 'strokeDashoffset', [[down, 100], [up, 0]]);
                 fade(ring.firstChild, [[down, 0], [down + 55, 1], [up, 1], [up + 105, 0]]);
+            }
+            if (surface) {
+                const sample = frostSample(surface, point, view[2]);
+                ring.prepend(sample);
+                move(sample, motion.map(([ms, k, ease]) => [ms, scale(1 / k), ease]));
             }
         }
         function press(node, down, ms = 100) {
@@ -146,6 +152,39 @@
             if (child.tagName === 'BUTTON') child.tabIndex = -1;
         }
         return node;
+    }
+    // A masked sample of just the touched surface works even in WebViews
+    // without backdrop blur. Use the same colours and moving selection as the
+    // scene. No pixel reads, asset loads, or per-frame layout measurements.
+    function frostSample(surface, point, zoom) {
+        const sample = document.createElement('span');
+        sample.className = 'gd-sample';
+        const paint = document.createElement('span');
+        paint.className = 'gd-paint';
+        const src = document.createElement('span');
+        src.className = 'gd-sample-plane';
+        src.style.transform = `scale(${zoom}) translate(${-point[0]}px,${-point[1]}px)`;
+        const copy = surface.cloneNode(false);
+        if (surface.classList.contains('gd-saper')) {
+            // At these zoom levels the blur only reaches the neighbouring cells.
+            for (const tile of surface.children) {
+                const i = Number(tile.dataset.i);
+                const [x, y] = cellPoint(i);
+                if (Math.abs(x - point[0]) > 43 || Math.abs(y - point[1]) > 43) continue;
+                const cell = tile.cloneNode(true);
+                cell.style.gridArea = `${1 + Math.floor(i / 6)} / ${1 + i % 6}`;
+                copy.appendChild(cell);
+            }
+        } else {
+            for (const item of surface.children) {
+                const includeContent = !item.classList.contains('gd-game-title');
+                copy.appendChild(item.cloneNode(includeContent));
+            }
+        }
+        src.appendChild(copy);
+        paint.appendChild(src);
+        sample.appendChild(paint);
+        return sample;
     }
     function board(t, { last = false, flags = [], seconds = 0, start = 0, stop = Infinity, reset, mark } = {}) {
         const hud = copyUi(document.querySelector('#saperFlags').parentElement.parentElement, 'gd-hud');
@@ -216,15 +255,15 @@
     }
 
     function openCells(t) {
-        const { tiles } = board(t, { start: 1080, reset: 3970 });
+        const { tiles, grid } = board(t, { start: 1080, reset: 3970 });
         const aim = [198, 198, 1.76];
         t.camera([330, home], [945, aim], [1180, aim], [2110, home]);
-        t.touch(cellPoint(21), aim, 1010);
         for (const [i, step] of opening) {
             const distance = Math.hypot(i % 6 - 3, Math.floor(i / 6) - 3);
             const delay = step * 73 + distance * 27;
             uncover(t, tiles[i], 1080 + delay, 4110 - delay * .56);
         }
+        t.touch(cellPoint(21), aim, 1010, { surface: grid });
     }
 
     function readNumber(t) {
@@ -249,23 +288,23 @@
     }
 
     function holdFlag(t) {
-        const { tiles } = board(t, { seconds: 5, mark: 1690, reset: 4020 });
+        const { tiles, grid } = board(t, { seconds: 5, mark: 1690, reset: 4020 });
         const aim = [166, 125, 1.69];
         t.camera([220, home], [955, aim], [2010, aim], [2890, home]);
-        t.touch(cellPoint(8), aim, 1190, true);
+        t.touch(cellPoint(8), aim, 1190, { surface: grid, hold: true });
         t.press(tiles[8], 1190, 500);
         markMine(t, tiles[8], 1690, 3980);
     }
 
     function flagMode(t) {
-        const { tiles, toggle, items } = board(t, { seconds: 8, flags: [8], mark: 2810, reset: 6000 });
+        const { tiles, grid, toggle, items } = board(t, { seconds: 8, flags: [8], mark: 2810, reset: 6000 });
         const mode = [180, 277, 1.24];
         const aim = [141, 196, 1.68];
         t.camera([200, home], [800, mode], [1430, mode], [2300, aim], [3080, aim],
             [3890, mode], [4470, mode], [5270, home]);
-        t.touch([233, 353], mode, 1030);
-        t.touch(cellPoint(19), aim, 2720);
-        t.touch([127, 353], mode, 4140);
+        t.touch([233, 353], mode, 1030, { surface: toggle });
+        t.touch(cellPoint(19), aim, 2720, { surface: grid });
+        t.touch([127, 353], mode, 4140, { surface: toggle });
         t.press(items[1], 1030);
         t.press(tiles[19], 2720);
         t.press(items[0], 4140);
@@ -277,7 +316,9 @@
     function slide(t, toggle, axis, from, to, start, end) {
         const at = i => `translate${axis}(${100 * i}%)`;
         const items = toggle.querySelectorAll('.segment-item');
-        t.move(toggle.querySelector('.segment-glider'), [[start, at(from), spring],
+        // The small colour sample under each tap follows the real glider.
+        const gliders = t.cam.parentElement.querySelectorAll('.segment-glider');
+        for (const glider of gliders) t.move(glider, [[start, at(from), spring],
             [start + 460, at(to)], [end, at(to), spring], [end + 460, at(from)]]);
         for (const i of [from, to]) {
             const before = i === from ? '#fff' : 'var(--ui-muted)';
@@ -288,11 +329,11 @@
 
     function win(t) {
         const seconds = 17.346, stop = 1180;
-        const { tiles } = board(t, { last: true, flags: [...MINES], seconds, stop, reset: 4700 });
+        const { tiles, grid } = board(t, { last: true, flags: [...MINES], seconds, stop, reset: 4700 });
         const aim = [140, 168, 1.68];
         t.camera([235, home], [860, aim], [1220, aim], [2070, home]);
-        t.touch(cellPoint(13), aim, 1090);
         uncover(t, tiles[13], stop, 4550);
+        t.touch(cellPoint(13), aim, 1090, { surface: grid });
         const result = document.createElement('div');
         result.className = 'gd-win sr';
         result.innerHTML = `<div class="sr-title"></div><div class="sr-value"><b class="sr-num">${(seconds + stop / 1000).toFixed(3)}</b><small class="sr-unit"></small></div>`;
@@ -335,7 +376,7 @@
         t.cam.appendChild(panel);
         const aim = [180, 157, 1.085];
         t.camera([230, home], [945, aim], [1910, aim], [2730, home]);
-        t.touch([180, 146], aim, 1210);
+        t.touch([180, 146], aim, 1210, { surface: panel });
         t.press(options[0], 1210);
         slide(t, picker, 'Y', 1, 0, 1300, 3910);
     }
@@ -469,7 +510,8 @@
                 scenes.get(index).pause();
                 if (!calm() && drag.y < drag.box.top + art.clientHeight) {
                     const ring = drag.ring = document.createElement('i');
-                    ring.className = 'gd-touch gd-swipe';
+                    ring.className = 'gd-swipe';
+                    ring.appendChild(document.createElement('i')).className = 'gd-touch';
                     ring.setAttribute('aria-hidden', 'true');
                     vp.appendChild(ring);
                 }

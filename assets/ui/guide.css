@@ -21,7 +21,7 @@
 .gd-close { position: absolute; right: 26px; top: 26px; z-index: 6; display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; background: rgba(0, 0, 0, .3); color: #fff; cursor: pointer; }
 .gd-close::after { content: ""; position: absolute; inset: -5px; }
 .gd-close svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
-.gd-viewport { margin: 0 -16px; overflow: hidden; touch-action: pan-y; cursor: grab; }
+.gd-viewport { position: relative; margin: 0 -16px; overflow: hidden; touch-action: pan-y; cursor: grab; }
 .gd-track { display: flex; transition: transform .48s cubic-bezier(.22, 1, .36, 1); }
 .gd-track.is-dragging { transition: none; cursor: grabbing; }
 .gd-card { flex: 0 0 100%; min-width: 0; box-sizing: border-box; padding: 0 16px; text-align: center; }
@@ -72,8 +72,8 @@
     position: absolute; top: 50px; left: 93px; width: 130px; height: 130px; border-radius: 11px;
     box-shadow: 0 0 0 1.5px var(--ui-accent), 0 0 0 220px rgba(0, 9, 29, .41);
 }
-.gd-cam .gd-toggle { position: absolute; width: 220px; top: 329px; left: 70px; }
-.gd-cam .segment-glider, .gd-cam .segment-item { transition: none; }
+.gd-stage .gd-toggle { position: absolute; width: 220px; top: 329px; left: 70px; }
+.gd-stage .segment-glider, .gd-stage .segment-item { transition: none; }
 .gd-sizes {
     position: absolute; width: 300px; left: 30px; top: 52px; padding: 16px 14px; border-radius: var(--ui-sheet-radius);
     background: var(--ui-sheet); color: var(--ui-text); box-shadow: 0 16px 36px -12px #00113780;
@@ -94,29 +94,30 @@
 .gd-bit:nth-child(4n + 2) { background: #34c759; }
 .gd-bit:nth-child(3n) { height: 6px; border-radius: 50%; }
 
+/* Frosted glass. Only the mask defines the edges. The tint is flat across the band. */
 .gd-touch {
     position: absolute; width: 102px; height: 102px; margin: -51px 0 0 -51px; border-radius: 50%;
-    opacity: 0; pointer-events: none;
+    opacity: 0; pointer-events: none; font-style: normal;
+    --gd-band: radial-gradient(circle closest-side, transparent 54%, #000 56.5%, #000 98.3%, transparent 100%);
+    -webkit-mask: var(--gd-band); mask: var(--gd-band);
 }
-.gd-touch::before {
-    content: ""; position: absolute; inset: 0; border-radius: inherit;
-    background: radial-gradient(circle closest-side, transparent 53%, rgba(196, 224, 255, .46) 58%, rgba(143, 191, 246, .33) 70%, rgba(170, 212, 255, .27) 95%, transparent 100%);
-    -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
-    -webkit-mask: radial-gradient(circle closest-side, transparent 54%, #000 59%, #000 95%, transparent);
-    mask: radial-gradient(circle closest-side, transparent 54%, #000 59%, #000 95%, transparent);
-}
-[data-theme="light"] .gd-touch::before {
-    background: radial-gradient(circle closest-side, transparent 53%, rgba(84, 146, 216, .5) 59%, rgba(79, 128, 180, .39) 94%, transparent 100%);
-}
-.gd-viewport { position: relative; }
+.gd-touch::after { content: ""; position: absolute; inset: 0; background: rgba(164, 191, 224, .265); }
+[data-theme="light"] .gd-touch::after { background: rgba(100, 114, 132, .19); }
+.gd-sample { position: absolute; inset: 0; overflow: hidden; opacity: .95; }
+.gd-paint { position: absolute; inset: -36px; overflow: hidden; filter: blur(18px) saturate(1.02); }
+.gd-sample-plane { position: absolute; top: 50%; left: 50%; width: 360px; height: 390px; transform-origin: 0 0; }
+.gd-sample .gd-saper { grid-template-rows: repeat(6, 38px); }
 .gd-track.is-dragging .gd-touch { visibility: hidden; }
-.gd-swipe { left: 0; top: 0; z-index: 4; opacity: 1; }
-.gd-swipe::before { animation: gdSwipeIn .16s ease-out both; }
-.gd-swipe.is-out::before { animation: gdSwipeOut .23s ease-out both; }
+.gd-swipe { position: absolute; left: 0; top: 0; z-index: 4; pointer-events: none; }
+.gd-swipe .gd-touch {
+    -webkit-backdrop-filter: blur(18px) saturate(1.02); backdrop-filter: blur(18px) saturate(1.02);
+    animation: gdSwipeIn .16s ease-out both;
+}
+.gd-swipe.is-out .gd-touch { animation: gdSwipeOut .23s ease-out both; }
 @keyframes gdSwipeIn { from { opacity: 0; transform: scale(.79); } to { opacity: 1; transform: scale(.53); } }
 @keyframes gdSwipeOut { from { opacity: 1; transform: scale(.53); } to { opacity: 0; transform: scale(.87); } }
-.gd-touch svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
-.gd-touch circle { fill: none; stroke: #fff; stroke-width: 5; stroke-linecap: round; stroke-dasharray: 100; }
+.gd-touch > svg { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.gd-touch > svg circle { fill: none; stroke: #fff; stroke-width: 5; stroke-linecap: round; stroke-dasharray: 100; }
 
 /* кнопка «i» в шапке шторки игры */
 .ui-sheet-heading .gd-info { display: grid; place-items: center; flex-shrink: 0; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: var(--ui-track, rgba(120, 120, 128, .16)); color: var(--accent, #007aff); cursor: pointer; transition: transform .4s cubic-bezier(.34, 1.56, .64, 1); }
@@ -124,36 +125,6 @@
 .ui-sheet-heading .gd-info svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
 .ui-sheet-heading .gd-info svg .dot { fill: currentColor; stroke-width: 2.6; }
 
-@media (max-height: 710px) {
-    .gd-sheet { padding-top: 12px; padding-bottom: calc(12px + var(--gd-bottom)); --gd-art: max(176px, min(calc(var(--gd-w) - 8px), calc(var(--gd-height) - var(--gd-top) - var(--gd-bottom) - 248px))); }
-    .gd-title { font-size: 22px; margin-top: 12px; }
-    .gd-text { font-size: 15px; line-height: 1.32; margin-top: 6px; }
-    .gd-close { top: 20px; right: 24px; }
-    .gd-dots { margin: 10px 0; }
-    .gd-next { height: 50px; }
-}
-@media (max-height: 490px) and (min-width: 550px) {
-    .gd-sheet { --gd-w: min(100vw, 750px); --gd-art: min(230px, calc(var(--gd-height) - var(--gd-bottom) - var(--gd-top) - 120px)); }
-    .gd-card { display: grid; grid-template-columns: 41% 1fr; grid-template-rows: 1fr 1fr; column-gap: 14px; padding-right: 42px; }
-    .gd-art { grid-row: span 2; }
-    .gd-title { align-self: end; }
-    .gd-close { top: 10px; right: 8px; }
-}
-@media (max-height: 710px) {
-    .gd-sheet { padding-top: 12px; padding-bottom: calc(12px + var(--gd-bottom)); --gd-art: max(176px, min(calc(var(--gd-w) - 8px), calc(var(--gd-height) - var(--gd-top) - var(--gd-bottom) - 248px))); }
-    .gd-title { font-size: 22px; margin-top: 12px; }
-    .gd-text { font-size: 15px; line-height: 1.32; margin-top: 6px; }
-    .gd-close { top: 20px; right: 24px; }
-    .gd-dots { margin: 10px 0; }
-    .gd-next { height: 50px; }
-}
-@media (max-height: 490px) and (min-width: 550px) {
-    .gd-sheet { --gd-w: min(100vw, 750px); --gd-art: min(230px, calc(var(--gd-height) - var(--gd-bottom) - var(--gd-top) - 120px)); }
-    .gd-card { display: grid; grid-template-columns: 41% 1fr; grid-template-rows: 1fr 1fr; column-gap: 14px; padding-right: 42px; }
-    .gd-art { grid-row: span 2; }
-    .gd-title { align-self: end; }
-    .gd-close { top: 10px; right: 8px; }
-}
 @media (max-height: 710px) {
     .gd-sheet { padding-top: 12px; padding-bottom: calc(12px + var(--gd-bottom)); --gd-art: max(176px, min(calc(var(--gd-w) - 8px), calc(var(--gd-height) - var(--gd-top) - var(--gd-bottom) - 248px))); }
     .gd-title { font-size: 22px; margin-top: 12px; }
