@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru" data-liquid-glass-available="false">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-//kcPvQISjJ/EZzOhfe2DSFwB3UOQiOOeiYQ6xKa0iw=' 'sha256-ZTaB1lsJRI8cLsVy3L+j9ahq65SGwnDjCveEjnOpAHM=' 'sha256-j4zR/zmaKo5b6HDbR1jVI+rBu/75dGpg5g3f24o2rdQ=' 'sha256-K623t1OEaFvD1x7b43Hq9cdg7cqPTXZrsWL4q/Yilz0=' https://telegram.org https://cdn.jsdelivr.net https://cdn.socket.io https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' https: data: blob:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' data: https://spark-game-backend.onrender.com wss://spark-game-backend.onrender.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://telegram.org; worker-src 'self' blob:; media-src 'self' blob:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-//kcPvQISjJ/EZzOhfe2DSFwB3UOQiOOeiYQ6xKa0iw=' 'sha256-ZTaB1lsJRI8cLsVy3L+j9ahq65SGwnDjCveEjnOpAHM=' 'sha256-j4zR/zmaKo5b6HDbR1jVI+rBu/75dGpg5g3f24o2rdQ=' 'sha256-cMQkPx7XulH88yh039rdsOiCDmTHAiTpsWEG1bTD2m8=' https://telegram.org https://cdn.jsdelivr.net https://cdn.socket.io https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' https: data: blob:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' data: https://spark-game-backend.onrender.com wss://spark-game-backend.onrender.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://telegram.org; worker-src 'self' blob:; media-src 'self' blob:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="theme-color" content="#ffffff">
@@ -1948,13 +1948,18 @@
 
         .grid { display: grid; gap: 5px; padding: 10px; background: var(--glass-bg); border-radius: 16px; transition: transform 0.3s; } 
         .cell { width: 38px; height: 38px; background: rgba(255,255,255,0.6); border: 1px solid rgba(0,0,0,0.05); border-radius: 8px; display: flex; justify-content: center; align-items: center; font-size: 18px; font-weight: 700; cursor: pointer; }
+        [data-theme="dark"] .gd-saper .cell,
         [data-theme="dark"] #saperGrid .cell { background: rgba(255,255,255,0.12); border-color: rgba(255,255,255,0.06); }
         .cell.revealed { background: rgba(220,220,220,0.5); }
+        [data-theme="dark"] .gd-saper .cell.revealed,
         [data-theme="dark"] #saperGrid .cell.revealed { background: rgba(0,0,0,0.3); }
         /* Светлая тема: поле — белая карточка с тенью, закрытые клетки заметно
            темнее открытых, чтобы доска не сливалась с фоном. */
+        [data-theme="light"] .gd-saper,
         [data-theme="light"] #saperGrid { background: #fff; border: 1px solid rgba(15,30,60,.08); box-shadow: 0 12px 32px rgba(15,30,60,.14), 0 2px 6px rgba(15,30,60,.06); }
+        [data-theme="light"] .gd-saper .cell,
         [data-theme="light"] #saperGrid .cell { background: #e6ebf3; border-color: rgba(15,30,60,.07); box-shadow: inset 0 -2px 0 rgba(15,30,60,.08); }
+        [data-theme="light"] .gd-saper .cell.revealed,
         [data-theme="light"] #saperGrid .cell.revealed { background: #f7f8fa; border-color: rgba(15,30,60,.04); box-shadow: none; }
         .c-1 { color: #007aff; } .c-2 { color: #34c759; } .c-3 { color: #ff3b30; }
         
@@ -3639,7 +3644,7 @@
     <script src="assets/ui/sheets.js?v=2026122102" defer></script>
     <link rel="stylesheet" href="assets/ui/liquid-glass.css?v=20261004">
     <link rel="stylesheet" href="assets/ui/juicy.css?v=2026110804">
-    <link rel="stylesheet" href="assets/ui/guide.css?v=2026110804">
+    <link rel="stylesheet" href="assets/ui/guide.css?v=2026123001">
     <script src="assets/ui/juicy.js?v=2026122102" defer></script>
     <script src="assets/ui/tactile.js?v=2026111401" defer></script>
     <script src="assets/ui/streak-core.js?v=2026110803" defer></script>
@@ -3647,7 +3652,7 @@
     <script src="assets/ui/toast.js?v=2026110803" defer></script>
     <script src="assets/ui/result.js?v=2026110803" defer></script>
     <script src="assets/ui/share-card.js?v=2026110803" defer></script>
-    <script src="assets/ui/guide.js?v=2026110804" defer></script>
+    <script src="assets/ui/guide.js?v=2026123001" defer></script>
     <script src="assets/ui/liquid-glass.js?v=20261004-paused" defer></script>
     <script src="assets/ui/native-back.js?v=20261001"></script>
     <script src="assets/ui/player-presence.js?v=2026122102"></script>
@@ -11689,7 +11694,7 @@
         }
         const nativeBackRouter = window.SparkNativeBack.createNativeBackRouter(
             document, tg?.BackButton, onMonopolyBackClick,
-            () => window.SparkSheets?.closeTop?.() || false
+            () => window.SparkGuide?.close() || window.SparkSheets?.closeTop?.() || false
         );
         if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => nativeBackRouter.start(), { once: true });
         else nativeBackRouter.start();
