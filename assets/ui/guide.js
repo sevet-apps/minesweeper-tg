@@ -165,14 +165,19 @@
         src.className = 'gd-sample-plane';
         src.style.transform = `scale(${zoom}) translate(${-point[0]}px,${-point[1]}px)`;
         const copy = surface.cloneNode(false);
-        if (surface.classList.contains('gd-saper')) {
+        const sudoku = surface.classList.contains('sudo-board');
+        if (sudoku || surface.classList.contains('gd-sudo-pad')) src.classList.add('gd-sudoku-paper');
+        if (sudoku || surface.classList.contains('gd-saper')) {
             // At these zoom levels the blur only reaches the neighbouring cells.
+            const columns = sudoku ? 9 : 6;
+            const reach = sudoku ? 60 : 43;
             for (const tile of surface.children) {
-                const i = Number(tile.dataset.i);
-                const [x, y] = cellPoint(i);
-                if (Math.abs(x - point[0]) > 43 || Math.abs(y - point[1]) > 43) continue;
+                if (sudoku && tile.dataset.idx === undefined) continue;
+                const i = Number(sudoku ? tile.dataset.idx : tile.dataset.i);
+                const [x, y] = sudoku ? sudokuPoint(i) : cellPoint(i);
+                if (Math.abs(x - point[0]) > reach || Math.abs(y - point[1]) > reach) continue;
                 const cell = tile.cloneNode(true);
-                cell.style.gridArea = `${1 + Math.floor(i / 6)} / ${1 + i % 6}`;
+                cell.style.gridArea = `${1 + Math.floor(i / columns)} / ${1 + i % columns}`;
                 copy.appendChild(cell);
             }
         } else if (surface.classList.contains('wordle-keyboard')) {
@@ -478,23 +483,15 @@
         return node;
     }
 
-    function wordLength(t) {
-        const { sheet, panel, picker, options } = sizePicker(t, 'modalWordle');
-        picker.before(copyUi(sheet.querySelector('#wordleLengthLabel'), 'gd-length'));
-        for (const item of options) {
-            item.firstElementChild.textContent = wordleLetterCount(Number(item.dataset.length));
-            item.lastElementChild.textContent = '';
-        }
-        const play = copyUi(sheet.querySelector('#wordlePlay'), 'gd-play');
-        play.textContent = tGame('play');
+    function confirmPicker(t, { panel, picker, options }, play, pickY, playY) {
         panel.appendChild(play);
         const pickView = [180, 153, 1.1];
         const playView = [180, 252, 1.14];
         t.camera([220, home], [810, pickView], [1460, pickView], [2160, playView],
             [2730, playView], [3470, home]);
-        t.touch([147, 126], pickView, 1110, { surface: panel });
+        t.touch([147, pickY], pickView, 1110, { surface: panel });
         t.press(options[0], 1110);
-        t.touch([250, 349], playView, 2510, { surface: panel });
+        t.touch([250, playY], playView, 2510, { surface: panel });
         t.press(play, 2510);
         slide(t, picker, 'Y', 1, 0, 1200, 3800);
         t.track(panel, null, [
@@ -503,6 +500,19 @@
             [4490, { transform: 'translateY(48px)', opacity: 0 }, settle],
             [5050, { transform: 'translateY(0)', opacity: 1 }]
         ]);
+    }
+
+    function wordLength(t) {
+        const menu = sizePicker(t, 'modalWordle');
+        const { sheet, picker, options } = menu;
+        picker.before(copyUi(sheet.querySelector('#wordleLengthLabel'), 'gd-length'));
+        for (const item of options) {
+            item.firstElementChild.textContent = wordleLetterCount(Number(item.dataset.length));
+            item.lastElementChild.textContent = '';
+        }
+        const play = copyUi(sheet.querySelector('#wordlePlay'), 'gd-play');
+        play.textContent = tGame('play');
+        confirmPicker(t, menu, play, 126, 349);
         const { rows } = wordleTable(t);
         rows.forEach((row, i) => {
             const start = 2900 + i * 57;
@@ -699,9 +709,237 @@
         ]
     };
 
+    // Судоку. Одна задача «Легко» с 30 пропусками, решаемая без догадок.
+    // В средней строке нет 5. После неё в центре остаётся только 4.
+    const sudokuPuzzle = [
+        '500600910', '670000308', '008342067',
+        '050761403', '426803791', '710920050',
+        '900500284', '287010635', '045286100'
+    ].join('').split('').map(Number);
+    const sudokuSolution = [
+        '534678912', '672195348', '198342567',
+        '859761423', '426853791', '713924856',
+        '961537284', '287419635', '345286179'
+    ].join('').split('').map(Number);
+    const middle = 40, lastCell = 50;
+    const sudokuPoint = i => [60 + (i % 9) * 30, 61 + Math.floor(i / 9) * 30];
+    const digitPoint = digit => [180 + (digit - 5) * 32, 351];
+    const middleView = [180, 181, 1.21];
+    const padView = [180, 288, 1.55];
+
+    function sudokuTable(t, { selected = 0, filled = false, last = false } = {}) {
+        const values = last ? sudokuSolution.slice() : sudokuPuzzle.slice();
+        if (filled) values[middle] = sudokuSolution[middle];
+        if (last) values[lastCell] = 0;
+        const game = document.createElement('div');
+        game.className = 'gd-sudoku-game';
+        const bar = copyUi(document.querySelector('#sudoku-screen .game-top-bar'), 'gd-sudo-header');
+        // In Telegram the native Back button replaces the in-game menu link.
+        if (tg?.BackButton?.show) bar.querySelector('.back-btn').style.visibility = 'hidden';
+        const lives = bar.querySelector('.lives-box');
+        const count = lives.lastElementChild;
+        count.textContent = last ? '1/3' : '0/3';
+        count.style.color = last ? 'var(--danger)' : 'var(--text-color)';
+        const grid = copyUiShell('sudokuBoard');
+        grid.classList.add('gd-sudo-board');
+        buildSudokuBoard(grid, values);
+        const tiles = [...grid.children];
+        tiles.forEach((tile, i) => {
+            if (values[i] && !sudokuPuzzle[i]) tile.className = 'sudo-cell user-val correct';
+            if (selected && values[i] === selected) tile.classList.add('same-num');
+        });
+        const pad = copyUi(document.getElementById('sudokuNumpad'), 'gd-sudo-pad');
+        const buttons = [...pad.children];
+        buttons.forEach((button, i) => {
+            const n = i + 1;
+            button.classList.toggle('active-digit', selected === n);
+            button.classList.toggle('disabled', values.filter(value => value === n).length === 9);
+        });
+        game.append(bar, grid, pad);
+        t.cam.appendChild(game);
+        return { game, bar, grid, pad, tiles, buttons, lives, count, values };
+    }
+
+    function sudokuStart(t) {
+        const menu = sizePicker(t, 'modalSudoku');
+        const label = copyUi(menu.sheet.querySelector('[data-i18n="chooseDifficulty"]'), 'gd-length');
+        label.removeAttribute('style');
+        menu.picker.before(label);
+        const play = copyUi(menu.sheet.querySelector('.btn-main'), 'gd-play');
+        confirmPicker(t, menu, play, 148, 319);
+        const { game } = sudokuTable(t);
+        t.show(game, 2960, 4340, 290);
+        t.move(game, [[2960, 'translateY(50px) scale(.93)', settle], [3560, 'translateY(0) scale(1)']]);
+    }
+
+    function sudokuBand(t, grid, part, start, end) {
+        const band = document.createElement('i');
+        band.className = 'gd-sudo-band gd-sudo-' + part;
+        grid.appendChild(band);
+        const narrow = part === 'row' ? 'scaleX(.55)' : part === 'column' ? 'scaleY(.55)' : scale(.82);
+        t.show(band, start, end, 265);
+        t.move(band, [[start, narrow, settle], [start + 475, scale(1)]]);
+    }
+
+    // Hide the controls before the camera crops the score or the tops of the keys.
+    function frameGrid(t, { bar, pad }, start, barBack, padBack = barBack) {
+        for (const [node, end] of [[bar, barBack], [pad, padBack]]) {
+            t.fade(node, [[start, 1], [start + 180, 0], [end, 0], [end + 225, 1]]);
+        }
+    }
+
+    function sudokuRules(t) {
+        const table = sudokuTable(t);
+        const { grid } = table;
+        const box = [180, 181, 2.26];
+        t.camera([140, home], [880, middleView], [2880, middleView], [3810, box], [4550, box], [5450, home]);
+        frameGrid(t, table, 140, 5090);
+        sudokuBand(t, grid, 'row', 430, 1550);
+        sudokuBand(t, grid, 'column', 1740, 2920);
+        sudokuBand(t, grid, 'box', 3130, 4620);
+    }
+
+    function focusBlank(t, tile, start, end) {
+        const outline = document.createElement('i');
+        outline.className = 'gd-focus';
+        tile.appendChild(outline);
+        t.show(outline, start, end, 210);
+        t.move(outline, [[start, scale(.65), spring], [start + 385, scale(1)]]);
+    }
+
+    function chooseDigit(t, table, digit, down, until) {
+        const { buttons, pad, tiles, values } = table;
+        const button = buttons[digit - 1];
+        t.touch(digitPoint(digit), padView, down, { surface: pad });
+        const active = button.cloneNode(true);
+        active.classList.add('active-digit');
+        button.appendChild(active);
+        t.show(active, down + 55, until, 140);
+        t.move(active, [[down + 55, scale(.92), spring], [down + 295, scale(1.1)]]);
+        t.press(button, down);
+        tiles.forEach((tile, i) => {
+            if (values[i] !== digit) return;
+            tile.classList.add('same-num');
+            t.track(tile, 'backgroundColor', [[down + 75, 'transparent'], [down + 195, 'var(--sudoku-same)'],
+                [until, 'var(--sudoku-same)'], [until + 200, 'transparent']]);
+        });
+    }
+
+    function sudokuChoose(t) {
+        const table = sudokuTable(t);
+        t.camera([100, home], [770, middleView], [1700, middleView], [2620, padView],
+            [3220, padView], [4140, home]);
+        frameGrid(t, table, 100, 3910, 1930);
+        chooseDigit(t, table, 5, 2980, 5180);
+        sudokuBand(t, table.grid, 'row', 370, 1710);
+        focusBlank(t, table.tiles[middle], 860, 1970);
+        focusBlank(t, table.tiles[middle], 3790, 5100);
+    }
+
+    // Only the new digit moves. The underlying cell and the 3 × 3 dividers
+    // stay in place, and the touch sample is captured before the move.
+    function enterDigit(t, table, index, view, down, reset, mistake = false) {
+        const { grid, tiles } = table;
+        t.touch(sudokuPoint(index), view, down, { surface: grid });
+        const entry = document.createElement('span');
+        entry.className = 'sudo-cell gd-sudo-entry ' + (mistake ? 'error' : 'user-val correct same-num');
+        const digit = document.createElement('span');
+        digit.textContent = mistake ? 5 : sudokuSolution[index];
+        entry.appendChild(digit);
+        tiles[index].appendChild(entry);
+        const at = down + 100;
+        if (mistake) {
+            digit.className = 'shake-digit';
+            t.fade(entry, [[at - 1, 0], [at, 1], [at + 360, 1], [at + 400, 0]]);
+            t.move(digit, [0, -3, 3, -3, 3, 0].map((x, i) => [at + i * 60, 'translateX(' + x + 'px)', 'ease-in-out']));
+        } else {
+            t.fade(entry, [[at - 1, 0], [at, 1], [reset, 1], [reset + 230, 0]]);
+            t.move(digit, [[at, scale(.5)], [at + 150, scale(1.2)], [at + 300, scale(1)]]);
+        }
+        return entry;
+    }
+
+    function sudokuPlace(t) {
+        const table = sudokuTable(t, { selected: 5 });
+        const aim = [180, 181, 2.24];
+        t.camera([220, home], [1150, aim], [2300, aim], [3220, middleView], [3820, middleView], [4560, home]);
+        frameGrid(t, table, 190, 4140);
+        enterDigit(t, table, middle, aim, 1570, 4340);
+        focusBlank(t, table.tiles[middle], 485, 1340);
+        sudokuBand(t, table.grid, 'row', 2770, 3740);
+    }
+
+    function sudokuMistake(t) {
+        const table = sudokuTable(t, { selected: 5, filled: true });
+        const aim = [184, 185, 2.32], countView = [211, 106, 1.52];
+        t.camera([200, home], [1030, aim], [2250, aim], [3220, countView], [3990, countView], [4880, home]);
+        frameGrid(t, table, 160, 2880, 4660);
+        enterDigit(t, table, lastCell, aim, 1520, 0, true);
+        sudokuBand(t, table.grid, 'box', 445, 1180);
+        const { lives, count } = table;
+        const changed = document.createElement('span');
+        changed.textContent = '1/3';
+        changed.style.color = 'var(--danger)';
+        changed.style.position = 'absolute';
+        changed.style.right = '0';
+        lives.style.position = 'relative';
+        lives.appendChild(changed);
+        t.fade(count, [[1620, 1], [1690, 0], [4660, 0], [4880, 1]]);
+        t.fade(changed, [[1620, 0], [1690, 1], [4660, 1], [4880, 0]]);
+        t.move(lives, [[2950, scale(1), settle], [3280, scale(1.13), glide], [3820, scale(1)]]);
+    }
+
+    function sudokuWin(t) {
+        const table = sudokuTable(t, { last: true });
+        const aim = [195, 196, 2.09];
+        t.camera([100, home], [730, padView], [1340, padView], [2260, aim],
+            [3070, aim], [4030, home]);
+        t.fade(table.bar, [[60, 1], [240, 0], [3810, 0], [4010, 1]]);
+        chooseDigit(t, table, 4, 1070, 2990);
+        const entry = enterDigit(t, table, lastCell, aim, 2600, 5810);
+        focusBlank(t, table.tiles[lastCell], 1740, 2320);
+        t.track(entry, 'backgroundColor', [[2990, 'var(--sudoku-same)'], [3190, 'transparent']]);
+        t.fade(table.buttons[3], [[3000, 1], [3240, .3], [5790, .3], [6020, 1]]);
+        const result = document.createElement('div');
+        result.className = 'gd-win sr';
+        result.innerHTML = '<div class="sr-title"></div><div class="sr-text"></div><div class="sr-stats"><div class="sr-stat"><b>+1</b><span></span></div></div>';
+        result.querySelector('.sr-title').textContent = tGame('victory');
+        result.querySelector('.sr-text').textContent = tGame('sudokuSolved');
+        result.querySelector('.sr-stat span').textContent = tGame('numWins');
+        t.cam.appendChild(result);
+        t.show(result, 3980, 5520, 280);
+        t.move(result, [[3980, 'translateY(25px) scale(.8)', spring], [4520, 'translateY(0) scale(1)'],
+            [5520, 'translateY(0) scale(1)'], [5810, 'translateY(-8px) scale(.95)']]);
+        confetti(t, 3780);
+    }
+
+    const sudokuSteps = [
+        [sudokuStart, 5100, 1820], [sudokuRules, 5530, 3960], [sudokuChoose, 5530, 4400],
+        [sudokuPlace, 4690, 3420], [sudokuMistake, 5010, 1940], [sudokuWin, 6120, 5450]
+    ];
+    const sudokuCopy = {
+        ru: [
+            ['Первая партия', 'Заполни пустые клетки цифрами от 1 до 9. Выбери «Легко» и нажми «Начать».'],
+            ['Без повторов', 'Цифры от 1 до 9 не должны повторяться ни в строке, ни в столбце, ни в квадрате 3 × 3.'],
+            ['Какой цифры нет?', 'В средней строке не хватает пятёрки. Нажми «5» внизу, и игра подсветит все пятёрки на поле.'],
+            ['Впиши пятёрку', 'Нажми на пустую клетку в центре. Пятёрка останется выбранной. Чтобы снять выбор, нажми «5» ещё раз.'],
+            ['Следи за ошибками', 'В этом квадрате уже есть пятёрка. Лишняя цифра мигнёт красным и исчезнет. Третья ошибка завершит игру.'],
+            ['Последний ход', 'В центральном квадрате не хватает четвёрки. Выбери «4» и нажми на последнюю пустую клетку. Победа!']
+        ],
+        en: [
+            ['Your first puzzle', 'Fill the empty cells with numbers from 1 to 9. Choose Easy and tap Start.'],
+            ['No repeats', 'Each row, column and 3 × 3 box must contain every number from 1 to 9 exactly once.'],
+            ['Which number is missing?', 'The middle row is missing a 5. Tap 5 below the board to highlight all the fives.'],
+            ['Place the 5', 'Tap the empty cell in the centre. The number stays selected. Tap 5 again to deselect it.'],
+            ['Watch your mistakes', 'This box already has a 5. The extra digit flashes red and disappears. A third mistake ends the game.'],
+            ['One last move', 'The centre box is missing a 4. Select 4 and tap the last empty cell to win.']
+        ]
+    };
+
     const GUIDES = {
         saper: { sheet: 'modalSaper', pattern: 'bgPatternSaper', steps, copy },
-        wordle: { sheet: 'modalWordle', pattern: 'bgPatternWordle', steps: wordleSteps, copy: wordleCopy }
+        wordle: { sheet: 'modalWordle', pattern: 'bgPatternWordle', steps: wordleSteps, copy: wordleCopy },
+        sudoku: { sheet: 'modalSudoku', resume: 'modalSudokuResume', pattern: 'bgPattern', steps: sudokuSteps, copy: sudokuCopy }
     };
     let active = null;
     function close() {
@@ -866,7 +1104,8 @@
         };
         const motionChanged = () => go(index, true);
         const resize = typeof ResizeObserver === 'function' ? new ResizeObserver(updateScale) : null;
-        const modal = document.getElementById(guide.sheet);
+        const resume = guide.resume && document.getElementById(guide.resume);
+        const modal = resume?.classList.contains('visible') ? resume : document.getElementById(guide.sheet);
         const wasInert = modal.inert;
         active = { root, scenes, previous, clean() {
             resize?.disconnect();
@@ -884,6 +1123,7 @@
                 close();
                 if (modal.classList.contains('visible')) haptic('light');
                 else if (game === 'wordle') startWordle();
+                else if (game === 'sudoku') startSudokuCheck();
                 else openGameModal(game);
             }
         };
@@ -904,17 +1144,21 @@
         haptic('light');
     }
 
+    function mountInfo(g, heading) {
+        if (!heading || heading.querySelector('.gd-info')) return;
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'gd-info';
+        b.setAttribute('aria-label', ui('guide'));
+        b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2"/><path d="M12 11v5.5"/><circle cx="12" cy="7.6" r=".6" class="dot"/></svg>';
+        b.onclick = () => open(g);
+        heading.insertBefore(b, heading.querySelector('.ui-close'));
+    }
+
     function mountButtons() {
         for (const [g, guide] of Object.entries(GUIDES)) {
-            const heading = document.querySelector(`#${guide.sheet} .ui-sheet-heading`);
-            if (!heading || heading.querySelector('.gd-info')) continue;
-            const b = document.createElement('button');
-            b.type = 'button';
-            b.className = 'gd-info';
-            b.setAttribute('aria-label', ui('guide'));
-            b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2"/><path d="M12 11v5.5"/><circle cx="12" cy="7.6" r=".6" class="dot"/></svg>';
-            b.onclick = () => open(g);
-            heading.querySelector('.ui-close')?.before(b);
+            mountInfo(g, document.querySelector(`#${guide.sheet} .ui-sheet-heading`));
+            if (guide.resume) mountInfo(g, document.querySelector(`#${guide.resume} .gd-resume-heading`));
         }
     }
     window.SparkGuide = { open, close, has: g => Object.hasOwn(GUIDES, g) };
