@@ -1,6 +1,15 @@
 /* Material overlays share a single decoded SVG per theme. No animated filters. */
 .bb-cell, .bb-block { position: relative; }
 #bb-screen { background: var(--bg-color); }
+/* Once the opaque game has slid in, WebKit can skip painting the menu beneath it.
+   Removing .visible restores it before the first frame of the return slide. */
+@keyframes bbMenuCovered { to { visibility: hidden; } }
+body:has(> #bb-screen.visible) > :is(#view-games,#bgPattern,#tabBar) {
+    animation: bbMenuCovered 0s .4s forwards;
+}
+body:has(> #bb-screen.visible) > :is(.game-overlay,.modal-overlay,.bb-spectator-overlay,.title-reward-overlay):not(.visible) * {
+    animation-play-state: paused !important;
+}
 #bb-screen .bb-top-bar { max-width: 460px; width: 100%; margin-inline: auto; }
 /* On tall screens the play area sits a little lower, nearer the thumb; short screens are unchanged. */
 #bb-screen .bb-game-container { flex: 1; min-height: 0; height: auto; }
@@ -41,6 +50,7 @@
 [data-theme="light"] #bb-screen .bb-score-box.active-combo { color: #d97800; }
 .bb-best, .lb-val, #stickyVal, #bbSpectatorScore { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .bb-line-score { position: fixed; pointer-events: none; line-height: 1; transform: translate(-50%,-50%); }
+.bb-score-spark { position: fixed; z-index: 10498; pointer-events: none; width: 9px; height: 9px; margin: -4.5px; background: #fff; border: 2px solid currentColor; border-radius: 50%; box-shadow: 0 0 5px currentColor, 0 0 12px currentColor; }
 /* The header mirrors chess: equal side columns keep the record centred, a round 38px gear sits on the right. */
 #bb-screen .bb-tb-row:first-child { display: grid; grid-template-columns: 1fr minmax(0,auto) 1fr; align-items: center; gap: 10px; min-height: 38px; }
 #bb-screen .back-btn { min-height: 38px; justify-self: start; }
@@ -94,16 +104,40 @@ body[data-bb-motion="calm"] #bb-screen .bb-cell.pre-clear::before, body.lite-mod
 @media (prefers-reduced-motion: reduce) { #bb-screen .bb-cell.pre-clear::before { content: none; } }
 body[data-bb-material="jelly"] :is(.bb-cell.filled,.bb-block) { border-radius: 27%; }
 body[data-bb-material="gem"] :is(.bb-cell.filled,.bb-block) { border-radius: 15%; }
+body[data-bb-material="bubble"] :is(.bb-cell.filled,.bb-cell.bb-shadow,.bb-cell.pre-clear,.bb-block) { border-radius: 41%; }
+body[data-bb-material="sakura"] :is(.bb-cell.filled,.bb-cell.bb-shadow,.bb-cell.pre-clear,.bb-block) { border-radius: 20%; }
 /* A candidate placement remains visibly translucent for monochrome materials too. */
 .bb-cell.bb-shadow:not(.filled) { opacity: .42; }
-#bb-screen .bb-cell.place-pop { animation: bbPlacePop .37s cubic-bezier(.2,.75,.25,1); }
-body[data-bb-material="jelly"] #bb-screen .bb-cell.place-pop { animation: bbJellyPlace .47s ease-out; }
+#bb-screen .bb-cell.place-pop { z-index: 2; animation: bbLand .33s ease-out; }
+@keyframes bbLand {
+    0% { transform: translateY(-4%) scale(1.09); }
+    23% { transform: translateY(3%) scale(1.065,.89); }
+    54% { transform: scale(.965,1.055); }
+    78% { transform: scale(1.012,.988); }
+    100% { transform: none; }
+}
+#bb-screen .bb-cell.place-pop:not(.pre-clear)::before {
+    content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; border-radius: inherit;
+    background: linear-gradient(150deg,#ffffff85,#ffffff08 63%); border: 1.5px solid #ffffffbd;
+    box-shadow: 0 0 8px var(--bb-impact, currentColor); animation: bbContact .3s ease-out both;
+}
+@keyframes bbContact { 0% { opacity: .38; transform: scale(.96); } 22% { opacity: .93; } 100% { opacity: 0; transform: scale(1.39); } }
+body[data-bb-material="jelly"] #bb-screen .bb-cell.place-pop { animation: bbJellyPlace .44s ease-out; }
 body[data-bb-material="wool"] #bb-screen .bb-cell.place-pop { animation: bbSoftPlace .42s ease-out; }
-@keyframes bbJellyPlace { 0% { transform: scale(.88,1.12); } 45% { transform: scale(1.1,.9); } 75% { transform: scale(.97,1.03); } 100% { transform: scale(1); } }
+body[data-bb-material="bubble"] #bb-screen .bb-cell.place-pop { animation: bbJellyPlace .5s ease-out; }
+body:is([data-bb-material="sakura"],[data-bb-material="cosmos"]) #bb-screen .bb-cell.place-pop { animation: bbBloom .42s ease-out; }
+body[data-bb-material="neon"] #bb-screen .bb-cell.place-pop { animation: bbCharge .34s ease-out; }
+@keyframes bbCharge { 0% { transform: scale(1.1); } 25% { transform: scale(.94); } 52% { transform: scale(1.06); } 100% { transform: none; } }
+@keyframes bbBloom { 0% { transform: scale(.87) rotate(-12deg); } 37% { transform: scale(1.09) rotate(4deg); } 67% { transform: scale(.97) rotate(-2deg); } 100% { transform: none; } }
+@keyframes bbJellyPlace { 0% { transform: scale(.94,1.12); } 21% { transform: translateY(5%) scale(1.14,.83); } 48% { transform: scale(.91,1.1); } 70% { transform: scale(1.04,.96); } 86% { transform: scale(.99,1.015); } 100% { transform: none; } }
 @keyframes bbSoftPlace { 0% { transform: scale(.88); opacity: .6; } 65% { transform: scale(1.04); opacity: 1; } 100% { transform: scale(1); } }
 body[data-bb-motion="calm"] #bb-screen .bb-cell.place-pop, body.lite-mode #bb-screen .bb-cell.place-pop { animation: none !important; }
-.bb-shape-preview.bb-deal-in { animation: bbDealIn .37s cubic-bezier(.2,.8,.2,1) both; }
-@keyframes bbDealIn { from { opacity: 0; transform: translateY(9px) scale(.9); } to { opacity: 1; transform: translateY(0) scale(1); } }
+.bb-shape-preview.bb-deal-in { animation: bbDealIn .33s ease-out both; }
+#shape1 .bb-deal-in { animation-delay: 36ms; }
+#shape2 .bb-deal-in { animation-delay: 72ms; }
+@keyframes bbDealIn { from { opacity: .25; transform: translateY(10px) scale(.82); } 55% { opacity: 1; transform: translateY(-2px) scale(1.06); } to { opacity: 1; transform: none; } }
+body:is([data-bb-motion="calm"],.lite-mode) #bb-screen .bb-cell.place-pop::before { content: none; }
+@media (prefers-reduced-motion: reduce) { #bb-screen .bb-cell.place-pop::before { content: none; } }
 body[data-bb-motion="calm"] .bb-shape-preview, body.lite-mode .bb-shape-preview { animation: none; }
 body[data-bb-motion="calm"] .bb-combo-seg::after, body.lite-mode .bb-combo-seg::after { transition: none; animation: none; }
 @media (prefers-reduced-motion: reduce) { .bb-cell.place-pop,.bb-shape-preview,.bb-combo-seg::after { animation: none !important; } .bb-style-button,.bb-combo-seg::after { transition: none; } }

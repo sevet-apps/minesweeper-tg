@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru" data-liquid-glass-available="false">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-//kcPvQISjJ/EZzOhfe2DSFwB3UOQiOOeiYQ6xKa0iw=' 'sha256-ZTaB1lsJRI8cLsVy3L+j9ahq65SGwnDjCveEjnOpAHM=' 'sha256-j4zR/zmaKo5b6HDbR1jVI+rBu/75dGpg5g3f24o2rdQ=' 'sha256-ff+tejyAvptjYuE4gmRoryUiJDqvfNh27jHYga9lgXc=' https://telegram.org https://cdn.jsdelivr.net https://cdn.socket.io https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' https: data: blob:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' data: https://spark-game-backend.onrender.com wss://spark-game-backend.onrender.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://telegram.org; worker-src 'self' blob:; media-src 'self' blob:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-//kcPvQISjJ/EZzOhfe2DSFwB3UOQiOOeiYQ6xKa0iw=' 'sha256-ZTaB1lsJRI8cLsVy3L+j9ahq65SGwnDjCveEjnOpAHM=' 'sha256-j4zR/zmaKo5b6HDbR1jVI+rBu/75dGpg5g3f24o2rdQ=' 'sha256-ij0HVOY2S3bNjfqBq3Tf1S3IYuyZwmgck5gl7a0klZE=' https://telegram.org https://cdn.jsdelivr.net https://cdn.socket.io https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' https: data: blob:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' data: https://spark-game-backend.onrender.com wss://spark-game-backend.onrender.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://telegram.org; worker-src 'self' blob:; media-src 'self' blob:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="theme-color" content="#ffffff">
@@ -3639,8 +3639,8 @@
         }
 
     </style>
-    <link rel="stylesheet" href="assets/block-blast/visuals.css?v=20261026-2">
-    <link rel="stylesheet" href="assets/block-blast/picker.css?v=20261026">
+    <link rel="stylesheet" href="assets/block-blast/visuals.css?v=20261230">
+    <link rel="stylesheet" href="assets/block-blast/picker.css?v=20261230">
     <link rel="stylesheet" href="assets/ui/tokens.css">
     <link rel="stylesheet" href="assets/ui/app.css?v=2026122103">
     <script src="assets/ui/sheets.js?v=2026122102" defer></script>
@@ -3659,9 +3659,9 @@
     <script src="assets/ui/native-back.js?v=20261001"></script>
     <script src="assets/ui/player-presence.js?v=2026122102"></script>
     <script src="assets/block-blast/hand.js?v=20261025"></script>
-    <script src="assets/block-blast/motion.js?v=20261025"></script>
-    <script src="assets/block-blast/picker.js?v=20261026"></script>
-    <script src="assets/block-blast/visuals.js?v=20261026-2"></script>
+    <script src="assets/block-blast/motion.js?v=20261230"></script>
+    <script src="assets/block-blast/picker.js?v=20261230"></script>
+    <script src="assets/block-blast/visuals.js?v=20261230"></script>
 </head>
 <body>
     <div class="app-loader" id="appLoader" aria-hidden="true">
@@ -6266,7 +6266,7 @@
             if (lang === 'ru' || localePacks[lang]) return;
             if (!supportedLanguages.includes(lang)) throw new Error('Unsupported language');
             if (!localeRequests[lang]) {
-                localeRequests[lang] = fetch(`locales/${lang}.json?v=2026122102`)
+                localeRequests[lang] = fetch(`locales/${lang}.json?v=20261230`)
                     .then(response => {
                         if (!response.ok) throw new Error(`Locale ${lang}: HTTP ${response.status}`);
                         return response.json();
@@ -9244,7 +9244,7 @@
             [[0, 1], [1, 0], [1, 0]],
             [[1, 0], [0, 1], [0, 1]]
         ];
-        BBVisuals.onSelect = () => { if (vibrationEnabled) tg.HapticFeedback.selectionChanged(); };
+        BBVisuals.onSelect = () => bbHaptic('select');
         const COLORS = ['bb-c-1','bb-c-2','bb-c-3','bb-c-4','bb-c-5','bb-c-6','bb-c-7'];
         const DRAG_LIFT_Y = 150;
         const isDesktop = () => document.body.classList.contains('desktop');
@@ -9401,6 +9401,7 @@
         }
 
         async function startBlockBlastCheck() {
+            BBVisuals.enter();
             await retryPendingBBResult();
             if (!BB_TOURNAMENT_ENABLED) {
                 bbMode = 'original'; // force original mode so saves go to bb_state_original
@@ -9663,6 +9664,7 @@
 
 
         async function resumeBB() {
+            BBVisuals.enter();
             bbGameEnded = false;
             bbInputLocked = true;
             try { bbInitSounds(); } catch(_) {}
@@ -9781,6 +9783,7 @@
             saveBBState();
         }
         async function newGameBB() {
+            BBVisuals.enter();
             bbGameEnded = false;
             try { bbInitSounds(); } catch(_) {}
             if (!BB_TOURNAMENT_ENABLED) {
@@ -9832,7 +9835,9 @@
         // Decode all embedded samples into AudioBuffers (called lazily on first
         // user gesture so autoplay policies are satisfied).
         async function bbInitSounds() {
-            const ctx = getBBAudioCtx();
+            if (!(window.AudioContext || window.webkitAudioContext)) return;
+            let ctx;
+            try { ctx = getBBAudioCtx(); } catch (_) { return; }
             for (const key of Object.keys(bbSoundData)) {
                 if (bbSoundBuffers[key]) continue;
                 try {
@@ -9873,10 +9878,10 @@
                 else h.impactOccurred(kind);
             } catch (_) {}
         }
-        function bbClearHaptic(lines) {
+        function bbClearHaptic(lines, impact = 80) {
             bbHaptic('heavy');
-            setTimeout(() => bbHaptic('rigid'), 80);
-            if (lines > 1) setTimeout(() => bbHaptic('heavy'), 170);
+            setTimeout(() => bbHaptic('rigid'), impact);
+            if (lines > 1) setTimeout(() => bbHaptic('heavy'), impact + 90);
         }
         // All clear: the success pattern as the caption lands, then one more heavy knock.
         function bbAllClearHaptic() {
@@ -10215,7 +10220,8 @@
                 bbGrid[pos.r][pos.c] = color;
                 const cell = getCellFast(pos.r, pos.c);
                 cell.bbPlacementCleanup?.();
-                const finish = () => {
+                const finish = event => {
+                    if (event?.pseudoElement) return;
                     cell.classList.remove('no-transition', 'place-pop');
                     cell.removeEventListener('animationend', finish);
                     cell.removeEventListener('animationcancel', cancelled);
@@ -10231,6 +10237,7 @@
                 if (BBVisuals.reduced()) finish();
                 else { cell.addEventListener('animationend', finish); cell.addEventListener('animationcancel', cancelled); }
             }
+            if (!completes) BBVisuals.placed?.(occupied, color);
             addScore(occupied.length);
         }
         function checkLines(triggerColor, placedCells) {
@@ -10241,13 +10248,13 @@
             if (!total) return 0;
             bbCombo += total;
             bbComboBuffer = BB_SCORING.COMBO_BUFFER_MOVES;
-            bbClearHaptic(total);
+            bbClearHaptic(total, BBVisuals.impactTime?.());
             bbPlayClear();
             BBVisuals.clearLines(rows, cols, getCellFast, triggerColor, placedCells);
             BBVisuals.uniqueCells(rows, cols).forEach(({ r, c }) => { bbGrid[r][c] = 0; });
             const points = bbLineScore(total, bbCombo);
             addScore(points);
-            BBVisuals.lineScore(points, placedCells, getCellFast, bbCombo);
+            BBVisuals.lineScore(points, placedCells, getCellFast, bbCombo, triggerColor);
             BBVisuals.combo(bbCombo);
             checkAllClear(rows, cols);
             saveBBState();

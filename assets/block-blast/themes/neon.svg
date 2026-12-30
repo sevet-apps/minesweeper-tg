@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" fill="none">
+  <defs>
+    <linearGradient id="frame" x2=".45" y2="1">
+      <stop stop-color="#fff" stop-opacity=".85"/><stop offset=".48" stop-color="#fff" stop-opacity=".18"/><stop offset="1" stop-color="#fff" stop-opacity=".64"/>
+    </linearGradient>
+    <radialGradient id="pulse">
+      <stop stop-color="#fff" stop-opacity=".25"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect x="3" y="3" width="90" height="90" rx="15" stroke="url(#frame)" stroke-width="3"/>
+  <rect x="9" y="9" width="78" height="78" rx="11" fill="#060733" fill-opacity=".72"/>
+  <path d="M32 13h40q11 0 11 11v17M64 83H24q-11 0-11-11V55" stroke="url(#frame)" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="48" cy="48" r="44" fill="url(#pulse)"/>
+  <path d="M56 19 29 50h16l-6 27 29-34H51Z" fill="#fff" fill-opacity=".27" stroke="#fff" stroke-opacity=".14" stroke-width="11" stroke-linejoin="round"/>
+  <path d="M56 19 29 50h16l-6 27 29-34H51Z" fill="#fff" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M5 31V18Q5 5 18 5h16M91 65v13q0 13-13 13H62" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+</svg>

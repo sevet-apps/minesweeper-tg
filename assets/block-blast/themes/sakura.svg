@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" fill="none">
+  <defs>
+    <linearGradient id="petal" x2=".17" y2="1">
+      <stop stop-color="#fff"/><stop offset=".45" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#ffb5ce" stop-opacity=".58"/>
+    </linearGradient>
+    <g id="bud">
+      <path d="M48 51C21 31 36 11 44 14l4 5 4-5c8-3 23 17-4 37Z" fill="#6a103c" fill-opacity=".17" transform="translate(0 3)"/>
+      <path d="M48 51C21 31 36 11 44 14l4 5 4-5c8-3 23 17-4 37Z" fill="url(#petal)" stroke="#fff" stroke-opacity=".62" stroke-width="1.5"/>
+      <path d="M48 45 45 33l4 3 3-4Z" fill="#e24f90" opacity=".46"/>
+    </g>
+  </defs>
+  <rect x="4" y="4" width="88" height="88" rx="17" stroke="white" stroke-width="3" opacity=".4"/>
+  <path d="M12 14q0 15 13 9-2-9-13-9ZM86 77Q69 74 68 87q13 2 18-10Z" fill="#fff" fill-opacity=".49"/>
+  <g transform="rotate(13 48 48)">
+    <use href="#bud"/><use href="#bud" transform="rotate(72 48 48)"/><use href="#bud" transform="rotate(144 48 48)"/><use href="#bud" transform="rotate(216 48 48)"/><use href="#bud" transform="rotate(288 48 48)"/>
+  </g>
+  <circle cx="48" cy="48" r="9" fill="#eb6946"/>
+  <circle cx="48" cy="47" r="6.5" fill="#ffd13c"/>
+  <circle cx="46" cy="45" r="3" fill="#fff9d1"/>
+</svg>

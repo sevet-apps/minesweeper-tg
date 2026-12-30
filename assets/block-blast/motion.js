@@ -17,7 +17,31 @@
     ];
     const mono = color => Array(7).fill(color);
     const PALETTES = {
-        classic: vivid, jelly: vivid, wool: vivid, candy: vivid,
+        classic: vivid, wool: vivid,
+        jelly: [
+            ['#ff887d','#ff304d','#bd093d'], ['#ffcb64','#ff8717','#e83d07'], ['#fff991','#ffce0a','#ea8000'],
+            ['#abfd77','#19d568','#058e62'], ['#77e4ff','#1086ff','#1837ce'], ['#aba6ff','#7443fd','#4314be'], ['#ff98db','#ef2baf','#ab138c'],
+        ],
+        candy: [
+            ['#ff8692','#fa2348','#a80d32'], ['#ffc075','#ff7500','#d44702'], ['#fff684','#ffbd00','#d07a05'],
+            ['#8bf4bd','#0ecf83','#007864'], ['#86e5ff','#00a1ff','#1459bb'], ['#aaacff','#5e47f3','#2e1bba'], ['#ff9bdf','#fb32b5','#b41374'],
+        ],
+        neon: [
+            ['#ff9792','#ff2353','#d40442'], ['#ffca73','#ff7903','#f33e00'], ['#ffff9a','#ffe208','#ff9d02'],
+            ['#afff75','#25fb81','#00ba83'], ['#94ffff','#00cfff','#1651ff'], ['#cea1ff','#793dff','#3b00ee'], ['#ffaded','#ff12dc','#ad0089'],
+        ],
+        bubble: [
+            ['#ffa4c3','#fa417c','#b72a78'], ['#ffdd87','#ff8628','#ed3966'], ['#fff6a2','#ffd326','#ed8934'],
+            ['#c5ff87','#1ee6a5','#06879f'], ['#81f1ff','#17adff','#3d42cf'], ['#b2b1ff','#7944f6','#6117c8'], ['#ffaae4','#db3df7','#9323ca'],
+        ],
+        sakura: [
+            ['#ffa5a1','#ef325d','#b50950'], ['#ffd492','#ff7b32','#df4140'], ['#fff495','#ffcb2b','#df8132'],
+            ['#bcf87c','#50bd33','#128459'], ['#94eae8','#1db2d9','#1373ae'], ['#c8abff','#7742dd','#4817b5'], ['#ffa4ce','#ef40a0','#b22091'],
+        ],
+        cosmos: [
+            ['#ff947b','#f93257','#9a004d'], ['#ffcb56','#ff6f1c','#b32932'], ['#fff481','#ffd018','#e48105'],
+            ['#a4ffac','#00dbad','#027791'], ['#76edff','#007dff','#1422ac'], ['#ba95ff','#7730ff','#30028e'], ['#ff9fef','#fa31d2','#6805ba'],
+        ],
         gem: [
             ['#ff86a1', '#ec1650', '#8f032a'], ['#ffc370', '#ff7a00', '#a33f00'], ['#fff07a', '#ffc905', '#a87500'],
             ['#83f6ad', '#0fc46a', '#036b38'], ['#80c9ff', '#1474ff', '#0735a0'], ['#ada2ff', '#5a3eff', '#281398'], ['#ec9fff', '#b52aff', '#6609a3'],
@@ -49,6 +73,10 @@
         wood: { pop: 70, flash: .25, white: false, glow: .4, life: 820 },
         candy: { pop: 75, flash: .6, white: true, glow: .8, life: 760 },
         ice: { pop: 75, flash: .55, white: true, glow: .8, life: 860 },
+        voltage: { pop: 72, flash: .32, white: true, glow: .9, life: 650 },
+        foam: { pop: 105, flash: .3, white: false, glow: .64, life: 910 },
+        petals: { pop: 95, flash: .25, white: false, glow: .48, life: 1060 },
+        comet: { pop: 85, flash: .37, white: true, glow: .85, life: 800 },
     };
     // Particle groups per material. slots [from, to) index the sprite slots of a colour row; the first
     // group is the material's main body and appears exactly when the cell disappears.
@@ -104,6 +132,23 @@
             { n: 2, slots: [12, 13], kind: 'mist', size: [30, 42], life: 720, grow: 1.6 },
             { n: 3, slots: [13, 14], kind: 'chunk', size: [5, 9], speed: [60, 200], up: [80, 200], g: 900, spin: 8, life: 700, shrink: 0 },
             { n: 1, slots: [15, 16], kind: 'spark', size: [9, 14], speed: [5, 30], life: 420, add: true },
+        ],
+        voltage: [
+            { n: 6, slots: [0, 8], kind: 'bolt', size: [15, 33], speed: [160, 370], up: [100, 300], g: 520, life: 530, shrink: .85 },
+            { n: 3, slots: [15, 16], kind: 'spark', size: [9, 21], speed: [50, 165], life: 440, add: true },
+        ],
+        foam: [
+            { n: 3, slots: [0, 8], kind: 'bubble', size: [20, 32], speed: [90, 195], up: [80, 175], g: -24, drag: 2.5, sway: 9, life: 910 },
+            { n: 5, slots: [0, 8], kind: 'bubble', size: [6, 14], speed: [90, 300], up: [40, 230], g: -44, drag: 2.8, sway: 7, life: 690 },
+            { n: 2, slots: [15, 16], kind: 'spark', size: [9, 14], speed: [15, 60], life: 490, add: true },
+        ],
+        petals: [
+            { n: 6, slots: [0, 8], kind: 'petal', size: [15, 25], speed: [95, 250], up: [125, 245], g: 265, drag: 2.8, sway: 14, spin: 7, life: 1060, shrink: .35 },
+            { n: 3, slots: [12, 14], kind: 'float', size: [6, 12], speed: [95, 280], up: [90, 220], g: 380, drag: 3.2, sway: 9, spin: 4, life: 850, shrink: .3 },
+        ],
+        comet: [
+            { n: 4, slots: [0, 8], kind: 'comet', size: [12, 23], speed: [170, 390], up: [130, 330], g: 715, spin: 7, life: 800, shrink: .55 },
+            { n: 5, slots: [15, 16], kind: 'spark', size: [9, 20], speed: [45, 135], life: 650, add: true },
         ],
         // Paint droplets fly off the brush head and drip from the lifting tail; see clear().
         paint: [
@@ -172,7 +217,7 @@
     }
     function create({ document: doc, textureBase, textureQuery = '', lowPower = false, now = () => performance.now(), schedule = requestAnimationFrame, cancel = cancelAnimationFrame }) {
         let canvas, ctx, frame = 0, bursts = [], geometry, slowFrames = 0, previous = 0, constrained = lowPower, scale = 1, serial = 0;
-        const banks = new Map(), occupied = new Set();
+        const banks = new Map(), textures = new Map(), occupied = new Set();
         const PAD = 64;
         const light = () => doc.documentElement?.dataset?.theme === 'light';
         function makeCanvas(w, h) { const c = doc.createElement('canvas'); c.width = w; c.height = h; return c; }
@@ -248,7 +293,34 @@
                 return;
             }
             if (bank.mesh && slot < 12) { meshPiece(a, bank, tile, slot, effect); return; }
-            if (effect === 'classic') {
+            if (effect === 'voltage') {
+                a.lineCap = 'round'; a.lineJoin = 'round';
+                a.beginPath(); a.moveTo(6, 20); a.lineTo(17, 15 + i % 4); a.lineTo(21, 24); a.lineTo(34, 18);
+                for (const [width, color] of [[11, rgba(pal[1], .23)], [6, pal[1]], [2.4, '#ffffff']]) {
+                    a.strokeStyle = color; a.lineWidth = width; a.stroke();
+                }
+            } else if (effect === 'foam') {
+                a.beginPath(); a.arc(20, 20, 17, 0, Math.PI * 2);
+                a.fillStyle = radial(a, 18, 17, 20, [[0, rgba(pal[0], .18)], [.7, rgba(pal[1], .48)], [1, pal[1]]]); a.fill();
+                a.strokeStyle = linear(a, 9, 5, 28, 37, [[0, '#fff'], [.45, pal[0]], [.77, '#ffaee8'], [1, '#baffff']]); a.lineWidth = 2.7; a.stroke();
+                a.beginPath(); a.arc(20, 20, 12, 3.62, 4.5); a.lineCap = 'round'; a.strokeStyle = '#fff'; a.lineWidth = 3.6; a.stroke();
+                a.beginPath(); a.arc(27, 24, 2, 0, 6.29); a.fillStyle = '#fff'; a.fill();
+            } else if (effect === 'petals') {
+                if (slot >= 12) { star(a, 20, 20, 19, '#ffcb36'); return; }
+                a.beginPath(); a.moveTo(20, 37);
+                a.bezierCurveTo(5, 26, 3, 5, 16, 3); a.lineTo(20, 9); a.lineTo(24, 3);
+                a.bezierCurveTo(38, 4, 33, 27, 20, 37); a.closePath();
+                a.fillStyle = linear(a, 20, 3, 23, 36, [[0, '#fff'], [.48, i % 2 ? '#ffdae5' : pal[0]], [1, pal[1]]]); a.fill();
+                a.strokeStyle = bank.light ? pal[2] : '#ffeaf1'; a.lineWidth = 1.3; a.stroke();
+                poly(a, [[20, 36], [17, 15], [21, 21], [24, 15]], rgba(pal[2], .33));
+            } else if (effect === 'comet') {
+                const points = Array.from({ length: 10 }, (_, j) => {
+                    const r = j % 2 ? 9 : 18, angle = (j * .2 - .5) * Math.PI;
+                    return [20 + r * Math.cos(angle), 20 + r * Math.sin(angle)];
+                });
+                poly(a, points, linear(a, 18, 3, 23, 35, [[0, '#fff'], [.42, i % 3 ? pal[0] : '#ffee91'], [1, i % 3 ? pal[1] : '#ff9921']]));
+                a.strokeStyle = '#fff'; a.lineWidth = 2; a.lineJoin = 'round'; a.stroke();
+            } else if (effect === 'classic') {
                 if (slot < 12) bevelCube(a, pal, 6, 6, 28, 5);
             } else if (effect === 'squish') {
                 if (slot < 12) {
@@ -383,7 +455,7 @@
         function bake(bank, overlay) {
             const a = bank.atlas.getContext('2d');
             a.clearRect(0, 0, bank.atlas.width, bank.atlas.height);
-            const radius = bank.theme.id === 'jelly' ? 26 : 14;
+            const radius = ({ jelly: 26, bubble: 39, sakura: 19 })[bank.theme.id] || 14;
             for (let color = 0; color < 7; color++) {
                 const pal = palette(bank.theme.id, color);
                 const tile = makeCanvas(SIZE, SIZE), t = tile.getContext('2d');
@@ -402,17 +474,29 @@
             const w = bank.white.getContext('2d');
             w.clearRect(0, 0, SIZE, SIZE); roundRect(w, 0, 0, SIZE, SIZE, radius); w.fillStyle = '#ffffff'; w.fill();
         }
+        // Keep only the small SVGs warm. The much larger sprite atlases stay demand-driven.
+        function texture(id) {
+            if (textures.has(id)) return textures.get(id);
+            const img = new root.Image();
+            textures.set(id, img);
+            img.decoding = 'async';
+            img.onload = () => {
+                for (const bank of banks.values()) if (bank.theme.id === id) bake(bank, img);
+            };
+            img.onerror = () => textures.delete(id);
+            img.src = textureBase + id + '.svg' + textureQuery;
+            img.decode?.().catch(() => {});
+            return img;
+        }
         function prepare(theme) {
             // Light boards get darker sprite outlines, so white porcelain and pale ice stay readable.
             const key = theme.id + (light() ? ':light' : '');
+            const img = texture(theme.id);
             if (banks.has(key)) return banks.get(key);
             const bank = { theme, light: light(), mesh: fractureMesh(theme.effect), atlas: makeCanvas(slotX(TYPES), SIZE * 7), white: makeCanvas(SIZE, SIZE) };
-            banks.set(key, bank); bake(bank);
+            banks.set(key, bank); bake(bank, img.complete && img.naturalWidth ? img : null);
             // Two small atlases bound memory even after visiting every material.
             while (banks.size > 2) banks.delete(banks.keys().next().value);
-            const img = new root.Image();
-            img.onload = () => { if (banks.get(key) === bank) { bank.brushes = null; bake(bank, img); } };
-            img.src = textureBase + theme.id + '.svg' + textureQuery;
             return bank;
         }
         function ensure(grid, size) {
@@ -539,10 +623,13 @@
             particles = particles.slice(0, remaining);
             // The impact streak of each line peaks where the piece landed in that line.
             const placed = (origin || []).filter(p => Number.isInteger(p?.r));
-            const centre = (list, fallback) => list.length ? list.reduce((n, v) => n + v, 0) / list.length : fallback;
+            const axis = (vertical, index) => {
+                const land = placed.filter(p => (vertical ? p.c : p.r) === index).map(p => vertical ? p.r : p.c);
+                const lo = land.length ? Math.min(...land) : 3, hi = land.length ? Math.max(...land) : 4;
+                return { vertical, index, lo, hi, at: (lo + hi) / 2 };
+            };
             const lines = sweep ? [] : [
-                ...rows.map(r => ({ vertical: false, index: r, at: centre(placed.filter(p => p.r === r).map(p => p.c), 3.5) })),
-                ...cols.map(c => ({ vertical: true, index: c, at: centre(placed.filter(p => p.c === c).map(p => p.r), 3.5) })),
+                ...rows.map(r => axis(false, r)), ...cols.map(c => axis(true, c)),
             ];
             const end = Math.max(bands.length ? spec.life : 0, ...cells.map(c => c.delay + spec.pop + GLOW), ...particles.map(p => p.start + p.life));
             bursts.push({ start, duration: end + 16, bank, spec, sweep, cells, particles, bands, lines, color: snapshots[0].color, excluded: new Set() });
@@ -582,6 +669,10 @@
             else if (effect === 'soft') { sx = sy = 1 + .1 * u; glow = .12 * u; }
             else if (effect === 'porcelain') { sx = sy = 1; ox = Math.sin(tau * .9) * .9; glow = .1 * u; }
             else if (effect === 'ice') { sx = sy = 1 + .05 * u; ox = Math.sin(tau * 1.1) * 1.1; glow = .55 * u; }
+            else if (effect === 'foam') { sx = sy = 1 + .2 * Math.sin(u * Math.PI) - .24 * u ** 4; glow = u * .48; }
+            else if (effect === 'petals') { sx = sy = 1 + .15 * Math.sin(u * Math.PI) - .25 * u * u; oy = -w * .08 * u; }
+            else if (effect === 'comet') { sx = sy = 1 + .12 * Math.sin(u * Math.PI) - .5 * u ** 3; glow = .55 * u; }
+            else if (effect === 'voltage') { sx = 1 + .16 * u; sy = 1 - .34 * u * u; glow = .45 * u; }
             const dw = w * sx, dh = w * sy, x = cell.x + (w - dw) / 2 + ox, y = cell.y + (w - dh) / 2 + oy;
             tile(b, cell, x, y, dw, dh, effect === 'soft' ? 1 - .25 * u : 1);
             whiten(b, x, y, dw, dh, Math.max(glow, flash * .8));
@@ -592,9 +683,16 @@
             if (s < 0 || s > life) return;
             const u = s / life;
             let x, y, rot = p.rot + p.spin * s, w = p.w, h = p.h, alpha = 1 - Math.pow(clamp((u - .62) / .38), 1.6);
-            if (p.kind === 'float') {
+            if (p.kind === 'float' || p.kind === 'petal' || p.kind === 'bubble') {
                 const k = p.drag, travel = (1 - Math.exp(-k * s)) / k;
                 x = p.x + p.vx * travel + Math.sin(s * 5 + p.phase) * p.sway * Math.min(1, s * 3); y = p.y + p.vy * travel + .5 * p.g * s * s;
+                if (p.kind === 'petal') {
+                    w *= .24 + .76 * Math.abs(Math.cos(s * 6.4 + p.phase));
+                    rot += .6 * Math.sin(s * 6 + p.phase);
+                } else if (p.kind === 'bubble') {
+                    const swell = .7 + .3 * ease(u * 4) + .38 * clamp((u - .75) * 5);
+                    w = h = p.w * swell; alpha = 1 - clamp((u - .78) / .22); rot = 0;
+                }
             } else if (p.kind === 'mist') {
                 x = p.x + p.vx * s; y = p.y + p.vy * s; const grow = 1 + (p.grow - 1) * ease(u); w *= grow; h *= grow; alpha = .7 * Math.pow(1 - u, 1.5) * Math.min(1, u * 6);
             } else if (p.kind === 'spark') {
@@ -614,6 +712,19 @@
                         ctx.strokeStyle = palette(b.bank.theme.id, p.cell.color)[1]; ctx.lineWidth = Math.max(.6, p.w * .2 * k); ctx.lineCap = 'round';
                         ctx.beginPath(); ctx.moveTo(PAD + p.ax, PAD + p.ay); ctx.quadraticCurveTo(PAD + (p.ax + x) / 2, PAD + p.ay + (y - p.ay) * .7, PAD + x, PAD + y - h * .3); ctx.stroke();
                     }
+                } else if (p.kind === 'bolt') {
+                    rot = Math.atan2(p.vy + p.g * s, p.vx);
+                    w *= 1.35 - .5 * u; h *= .72;
+                } else if (p.kind === 'comet' && !constrained) {
+                    // The tail follows the same ballistic path as the star.
+                    const tail = Math.min(s, .11 * (1 - u));
+                    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+                    ctx.globalAlpha = .64 * alpha; ctx.lineCap = 'round';
+                    ctx.strokeStyle = palette(b.bank.theme.id, p.cell.color)[0];
+                    ctx.beginPath(); ctx.moveTo(PAD + x, PAD + y);
+                    ctx.quadraticCurveTo(PAD + x - p.vx * tail / 2, PAD + y - (p.vy + p.g * s) * tail / 2,
+                        PAD + x - p.vx * tail, PAD + y - (p.vy + p.g * (s - tail / 2)) * tail);
+                    ctx.lineWidth = Math.max(.5, p.w * .17 * (1 - u)); ctx.stroke();
                 } else if (p.kind === 'blob') {
                     const wobble = Math.sin(s * 26 + p.phase) * .22 * Math.exp(-3 * s);
                     w *= 1 + wobble; h *= 1 - wobble;
@@ -663,6 +774,49 @@
                 ctx.restore();
             }
         }
+        // Two moving tips follow the fracture front. Work per line, never per board pixel.
+        function wave(b, t) {
+            if (!b.lines.length || b.bands.length || t >= b.spec.pop + STEP * 7 + 145) return;
+            const effect = b.bank.theme.effect, pal = palette(b.bank.theme.id, b.color);
+            const w = b.cells[0].w, step = w + 4, zero = PAD + 4 + w / 2;
+            const power = effect === 'soft' || effect === 'petals' || effect === 'wood' ? .64 : 1;
+            const start = t - b.spec.pop + 42;
+            if (start < 0) return;
+            for (const l of b.lines) {
+                ctx.save();
+                ctx.translate(zero, zero);
+                if (l.vertical) ctx.transform(0, 1, -1, 0, l.index * step, 0);
+                else ctx.translate(0, l.index * step);
+                for (const dir of [-1, 1]) {
+                    const from = dir > 0 ? l.hi : l.lo, run = dir > 0 ? 7 - from : from;
+                    const age = start - (run + .45) * STEP;
+                    if (age >= 156) continue;
+                    const strength = power * clamp(start / 42) * (1 - ease(Math.max(0, age) / 156));
+                    const travel = Math.min(run + .45, start / STEP);
+                    const length = Math.min(travel + (l.hi - l.lo) * .5, 2.85) * step;
+                    if (length < 1) continue;
+                    ctx.save(); ctx.translate((from + dir * travel) * step, 0); ctx.scale(dir, 1);
+                    ctx.globalAlpha = .72 * strength;
+                    ctx.drawImage(b.bank.atlas, slotX(14), b.color * SIZE, FRAG, FRAG, -length * 1.15, -.64 * w, length * 1.6, 1.28 * w);
+                    ctx.beginPath(); ctx.moveTo(-length, 0);
+                    if (effect === 'voltage') {
+                        for (let k = 1; k < 10; k++) ctx.lineTo(-length * (1 - k / 10), w * .14 * Math.sin(k * 4 + start * .056));
+                    }
+                    ctx.lineTo(0, 0); ctx.lineCap = ctx.lineJoin = 'round';
+                    ctx.lineWidth = w * .16; ctx.strokeStyle = pal[1]; ctx.stroke();
+                    ctx.lineWidth = Math.max(1.3, w * .065); ctx.strokeStyle = '#fff'; ctx.globalAlpha = strength; ctx.stroke();
+                    if (!constrained) {
+                        const flare = w * (.37 + .24 * strength);
+                        ctx.fillStyle = '#fff';
+                        ctx.beginPath(); ctx.moveTo(0, -flare); ctx.quadraticCurveTo(1, -1, flare * .55, 0);
+                        ctx.quadraticCurveTo(1, 1, 0, flare); ctx.quadraticCurveTo(-1, 1, -flare * .55, 0);
+                        ctx.quadraticCurveTo(-1, -1, 0, -flare); ctx.fill();
+                    }
+                    ctx.restore();
+                }
+                ctx.restore();
+            }
+        }
         function render(time) {
             if (!ctx || !canvas?.isConnected) return;
             ctx.setTransform(scale, 0, 0, scale, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
@@ -678,13 +832,14 @@
                     const since = t - cell.delay - b.spec.pop;
                     if (since >= 0 && since < GLOW) glows.push([cell, since / GLOW]);
                 }
+                wave(b, t);
                 for (const p of b.particles) if (!p.add && !(b.excluded.has(p.cell.r * 8 + p.cell.c) && t < p.start)) drawParticle(b, p, t);
                 ctx.setTransform(scale, 0, 0, scale, 0, 0);
                 ctx.globalCompositeOperation = 'lighter';
                 // A soft light streak along each line at impact, then a glow where every cell burst.
                 if (t < FLASH && b.spec.flash) {
                     const w = b.cells[0].w, step = w + 4;
-                    ctx.globalAlpha = .55 * b.spec.flash * Math.pow(1 - t / FLASH, 2);
+                    ctx.globalAlpha = .4 * b.spec.flash * Math.pow(1 - t / FLASH, 2);
                     for (const l of b.lines) {
                         const half = (Math.max(l.at, 7 - l.at) + .9) * step, mid = 4 + l.at * step + w / 2;
                         const along = l.vertical ? { x: 4 + l.index * step - w * .4, y: mid - half, w: w * 1.8, h: half * 2 } : { x: mid - half, y: 4 + l.index * step - w * .4, w: half * 2, h: w * 1.8 };
@@ -693,7 +848,7 @@
                 }
                 for (const [cell, u] of glows) {
                     const size = cell.w * (1.25 + .7 * u);
-                    ctx.globalAlpha = b.spec.glow * Math.pow(1 - u, 2);
+                    ctx.globalAlpha = b.spec.glow * .78 * Math.pow(1 - u, 2);
                     ctx.drawImage(b.bank.atlas, slotX(14), cell.color * SIZE, FRAG, FRAG, PAD + cell.x + (cell.w - size) / 2, PAD + cell.y + (cell.w - size) / 2, size, size);
                 }
                 for (const p of b.particles) if (p.add && !(b.excluded.has(p.cell.r * 8 + p.cell.c) && t < p.start)) drawParticle(b, p, t);
@@ -722,12 +877,14 @@
         }
         function cleanup() { cancel(frame); frame = 0; bursts = []; occupied.clear(); canvas?.remove(); canvas = ctx = null; }
         return { prepare, clear, cleanup,
+            preload(catalog) { for (const item of catalog) texture(item.id); },
             celebrate(theme, snapshots, rows, cols, grid, size) { clear(theme, snapshots, rows, cols, grid, size, [], { sweep: true }); },
             occlude(cells) { cells.forEach(({ r, c }) => occupied.add(r * 8 + c)); for (const b of bursts) cells.forEach(({ r, c }) => b.excluded.add(r * 8 + c)); },
             // Deterministic local visual QA; never used by the game loop.
             inspectFrame(elapsed) { cancel(frame); frame = 0; if (bursts.length) render(bursts[bursts.length - 1].start + elapsed); } };
     }
-    const api = { create, duration, budget, fractureMesh, paintProgress, paintReach, waveDelays, sweepDelays, palette, gradient, monochrome, slotX, STEP };
+    const impactTime = effect => SPEC[effect]?.pop || 80;
+    const api = { create, duration, budget, fractureMesh, paintProgress, paintReach, waveDelays, sweepDelays, palette, gradient, monochrome, slotX, STEP, impactTime };
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     root.BBMaterialMotion = api;
 })(typeof window !== 'undefined' ? window : globalThis);

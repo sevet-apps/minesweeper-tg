@@ -3,12 +3,19 @@
     'use strict';
     const cross = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m7 7 10 10M17 7 7 17"/></svg>';
     const check = '<svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 10 3 3 7-7"/></svg>';
+    const bonusSymbols = {
+        friends: '<g opacity=".55"><circle cx="19" cy="9.5" r="4"/><path d="M17 15c5-1.6 9 2.2 9 5.4 0 1.4-.7 2-2 2h-4c.3-3-1-5.8-3-7.4Z"/></g><circle cx="10.5" cy="9" r="5"/><path d="M2 21.2c0-3.4 3.8-6 8.5-6s8.5 2.6 8.5 6c0 1.7-1 2.5-2.7 2.5H4.7C3 23.7 2 22.9 2 21.2Z"/>',
+        streak: '<path fill-rule="evenodd" d="M12.4 2.1c4.1 2.2 7.2 5.9 7 11 1.3-.9 1.9-2.2 2.2-3.7 5.8 7.3.4 16.4-7.7 16.4-6.2 0-10-4.3-10-9.2 0-3.3 1.4-6 3.4-7.9-.1 2.7.6 4.1 1.9 4.9C9 9 13.2 7.2 11.4 3c-.3-.8.3-1.3 1-.9Zm2 11.3c-.8 3.2-4.1 4.6-4.1 7.1a3.8 3.8 0 0 0 7.6-.1c0-2.7-1.7-5.2-3.5-7Z"/>',
+        daily: '<g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M15.5 3.7a10.7 10.7 0 1 0 8.7 8.6"/><path d="M14.4 8.6a5.8 5.8 0 1 0 5 5M13.6 14.4l9-9"/></g><path d="m18.7 9.3-.3-3.5 4-4c.6-.6 1.3-.3 1.4.4l.2 2.1 2.1.2c.7.1.9.9.4 1.4l-4 4Z"/>',
+        channel: '<path d="M4.6 9.2H10l10.2-5.4c1.3-.6 2.4.1 2.4 1.4v15c0 1.3-1.1 2-2.4 1.4L10 16.5H4.6c-3.4 0-3.4-7.3 0-7.3Zm1.9 9h4.4l1.5 4.7c.5 1.7-3.4 2.9-4.1 1.2Z"/><path opacity=".6" d="M24.1 9a4 4 0 0 1 0 7.5Z"/>',
+    };
     let nextId = 0;
 
     function create(options) {
         const doc = root.document;
         let overlay, panel, backdrop, header, choices, calmInput, shakeInput, volumeInput, closeButton;
         let activeTab = 'settings';
+        let openedTheme;
         let state = 'closed', restoreFocus, drag, panelAnimation, backdropAnimation;
         let inertSiblings = [];
         const titleId = 'bbPickerTitle' + (++nextId);
@@ -87,16 +94,17 @@
             row.dataset.bonus = bonus.id;
             const icon = make('span', 'bb-bonus-icon');
             icon.setAttribute('aria-hidden', 'true');
-            const emoji = { friends: '👥', streak: '🔥', daily: '🎯', channel: '📢' }[bonus.id] || '★';
+            const symbol = Object.prototype.hasOwnProperty.call(bonusSymbols, bonus.id) ? bonusSymbols[bonus.id] : bonusSymbols.daily;
+            icon.innerHTML = `<svg viewBox="0 0 28 28" fill="currentColor" aria-hidden="true">${symbol}</svg>`;
             const photo = bonus.id === 'channel' && bonus.channel?.photo ? source?.photo?.(bonus.channel.photo) : null;
             if (photo) {
                 const img = make('img');
                 img.alt = '';
                 img.decoding = 'async';
-                img.onerror = () => { img.remove(); icon.textContent = emoji; };
+                img.onerror = () => img.remove();
                 img.src = photo;
                 icon.appendChild(img);
-            } else icon.textContent = emoji;
+            }
             const body = make('div', 'bb-bonus-body');
             const names = {
                 friends: copy('Друзья', 'Friends', '好友'),
@@ -304,6 +312,17 @@
                     updateSelection();
                     const swatch = button.querySelector('.bb-picker-swatch');
                     swatch.getAnimations().forEach(animation => animation.cancel());
+                    if (!reduced()) swatch.querySelectorAll('i').forEach((tile, i) => {
+                        tile.getAnimations().forEach(a => a.cancel());
+                        const x = i % 2 ? 1 : -1, y = i < 2 ? -1 : 1;
+                        const twist = item.id === 'sakura' || item.id === 'cosmos' ? 25 : 6;
+                        tile.animate([
+                            { transform: 'scale(.94)' },
+                            { transform: `translate(${x * 3}px,${y * 3}px) rotate(${x * y * twist}deg) scale(1.1)`, offset: .33 },
+                            { transform: 'scale(.96)', offset: .68 },
+                            { transform: 'none' },
+                        ], { duration: 380, delay: (i % 2 + Math.floor(i / 2)) * 30, easing: 'ease-out' });
+                    });
                     if (!reduced()) swatch.animate(item.id === 'jelly' ? [
                         { transform: 'scale(.92,1.06)' }, { transform: 'scale(1.08,.92)', offset: .32 }, { transform: 'scale(.98,1.02)', offset: .65 }, { transform: 'scale(1)' },
                     ] : [{ transform: 'scale(.91)' }, { transform: 'scale(1.045)', offset: .45 }, { transform: 'scale(1)' }], { duration: 460, easing: 'ease-out' });
@@ -343,6 +362,7 @@
         }
         function open() {
             if (state !== 'closed') return;
+            openedTheme = themeId();
             if (!overlay) build(); else refresh();
             restoreFocus = doc.activeElement;
             stopAnimations();
@@ -387,6 +407,7 @@
                 doc.removeEventListener('visibilitychange', visible);
                 restoreBackground();
                 focus(restoreFocus);
+                if (!immediate && openedTheme !== themeId()) options.revealMaterial?.();
             };
             if (immediate || reduced()) { finish(); return; }
             panelAnimation = panel.animate([{ transform }, { transform: 'translate3d(0,100%,0)' }], { duration: 300, easing: 'cubic-bezier(.4,0,.8,.3)', fill: 'both' });

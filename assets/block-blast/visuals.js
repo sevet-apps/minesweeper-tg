@@ -13,6 +13,10 @@
         ['wood', 'Дерево', 'Wood', '木纹', 'wood', '#dfb58b', '#392e27'],
         ['candy', 'Леденец', 'Candy', '糖果', 'candy', '#f2b5db', '#3e2a3b'],
         ['ice', 'Лёд', 'Ice', '冰块', 'ice', '#afe8fa', '#233b46'],
+        ['neon', 'Неон', 'Neon', '霓虹', 'voltage', '#6ff7ff', '#122945'],
+        ['bubble', 'Пузыри', 'Bubbles', '气泡', 'foam', '#83eeff', '#183451'],
+        ['sakura', 'Сакура', 'Sakura', '樱花', 'petals', '#ffa4c3', '#452435'],
+        ['cosmos', 'Космос', 'Cosmos', '星空', 'comet', '#bbb0ff', '#251d51'],
     ].map(([id, ru, en, zh, effect, accent, surface]) => ({ id, name: { ru, en, zh }, effect, accent, surface }));
     const formatNumber = value => {
         const n = Number(value);
@@ -39,7 +43,7 @@
                 if (immediate || from === to) { update(to); return; }
                 const start = now();
                 const tick = time => {
-                    const t = Math.min(1, (time - start) / 420);
+                    const t = Math.max(0, Math.min(1, (time - start) / 420));
                     update(Math.round(from + (to - from) * (1 - Math.pow(1 - t, 3))));
                     frame = t < 1 ? schedule(tick) : 0;
                 };
@@ -54,7 +58,7 @@
     const doc = root.document;
     const textureBase = new URL('./themes/', doc.currentScript?.src || new URL('assets/block-blast/visuals.js', doc.baseURI)).href;
     // Bumped with the textures, so a cached WebView never mixes an old texture with new palettes.
-    const textureQuery = '?v=20261025';
+    const textureQuery = '?v=20261230';
     const media = root.matchMedia('(prefers-reduced-motion: reduce)');
     const read = (key, fallback) => { try { return localStorage.getItem(key) || fallback; } catch (_) { return fallback; } };
     const write = (key, value) => { try { localStorage.setItem(key, value); } catch (_) {} };
@@ -65,7 +69,7 @@
     let volume = Number.isFinite(storedVolume) ? Math.max(0, Math.min(100, storedVolume)) : 100;
     const lowPower = Number(navigator.hardwareConcurrency || 8) <= 4 || Number(navigator.deviceMemory || 8) <= 2;
     const active = new Map();
-    let layer, feedback, feedbackTimer, picker;
+    let layer, feedback, feedbackTimer, picker, scorePulse;
     const renderer = root.BBMaterialMotion.create({ document: doc, textureBase, textureQuery, lowPower });
     const counter = createCounter(requestAnimationFrame, cancelAnimationFrame, () => performance.now());
     const lang = () => doc.documentElement.lang || 'ru';
@@ -74,6 +78,7 @@
     api.count = (from, to, update) => counter.run(from, to, update, api.reduced() || doc.hidden);
     api.stopCounter = () => counter.stop();
     api.theme = () => theme;
+    api.impactTime = () => root.BBMaterialMotion.impactTime(theme.effect);
     api.volume = () => volume;
     api.setVolume = value => { volume = Math.max(0, Math.min(100, Math.round(Number(value) || 0))); write('bb_volume', String(volume)); };
     api.previewGlow = pieceHex => previewGlowHex(theme.id, pieceHex);
@@ -97,6 +102,7 @@
     }
     api.cleanup = () => {
         counter.stop();
+        scorePulse?.cancel(); scorePulse = null;
         shakeAnimation?.cancel(); shakeAnimation = null;
         for (const [animation, el] of active) { animation.cancel(); el.remove(); }
         active.clear();
@@ -122,7 +128,7 @@
         cell.style.setProperty('--ice-angle', ((seed % 2 ? -1 : 1) * (.7 + seed % 4 * .25)) + 'deg');
     };
     function clearFeedback(grid, color, lines) {
-        const hex = previewGlowHex(theme.id, ['#ff3b30','#ff9500','#ffcc00','#34c759','#007aff','#5856d6','#af52de'][color]);
+        const hex = previewGlowHex(theme.id, root.BBMaterialMotion.palette?.(theme.id, color)?.[1] || theme.accent);
         // One composited rim fades; its shadow is static, never recalculated per frame.
         for (const el of grid.querySelectorAll('.bb-clear-rim')) { el.getAnimations().forEach(a => a.cancel()); el.remove(); }
         const rim = doc.createElement('div'); rim.className = 'bb-clear-rim'; rim.setAttribute('aria-hidden', 'true');
@@ -157,7 +163,51 @@
         }
         for (const { cell } of snapshots) { cell.className = 'bb-cell'; cell.removeAttribute('style'); }
     };
-    api.lineScore = (points, cells, getCell, combo = 0) => {
+    // The points are committed synchronously. These lights arrive as the visible counter settles.
+    function collect(x, y, color, line) {
+        const score = doc.getElementById('bbScore');
+        if (!score || api.reduced() || doc.hidden) return;
+        const rect = score.getBoundingClientRect();
+        const dx = rect.left + rect.width / 2 - x, dy = rect.top + rect.height * .8 - y;
+        const hue = root.BBMaterialMotion.palette(theme.id, Number(color?.slice(-1) || 5) - 1)[1];
+        const count = line && !lowPower ? 3 : 1;
+        const duration = line ? 342 : 275;
+        const delay = line ? 86 : 32;
+        for (let i = 0; i < count; i++) {
+            const spark = doc.createElement('i');
+            spark.className = 'bb-score-spark';
+            spark.setAttribute('aria-hidden', 'true');
+            spark.style.left = x + 'px'; spark.style.top = y + 'px';
+            spark.style.color = hue;
+            doc.body.appendChild(spark);
+            const bend = (dx >= 0 ? 1 : -1) * Math.min(68, 20 + Math.abs(dy) * .17) * [1, -.65, .36][i];
+            const frames = [];
+            for (let j = 0; j <= 12; j++) {
+                const k = j / 12, u = k * k * (2 - k), arc = 4 * u * (1 - u);
+                const px = dx * u + bend * arc, py = dy * u - 16 * arc;
+                const size = (.65 + arc * .62) * (i ? .68 : 1);
+                frames.push({ transform: `translate3d(${px}px,${py}px,0) scale(${size})`, opacity: Math.min(1, k * 6, (1 - k) * 9) });
+            }
+            motion(spark, frames, { duration, delay: delay + i * 36, fill: 'both' });
+        }
+        scorePulse?.cancel();
+        const resting = line || score.classList.contains('active-combo') ? 1.03 : 1;
+        scorePulse = score.animate([
+            { transform: `scale(${resting})` },
+            { transform: line ? 'scale(1.16,1.12)' : 'scale(1.085)', offset: .32 },
+            { transform: 'scale(.99,1.015)', offset: .67 },
+            { transform: `scale(${resting})` },
+        ], { delay: delay + duration - 105, duration: 310, easing: 'ease-out' });
+    }
+    api.placed = (cells, color) => {
+        if (api.reduced() || doc.hidden || !cells.length) return;
+        const grid = doc.getElementById('bbGrid').getBoundingClientRect();
+        const step = (grid.width - 4) / 8;
+        const x = cells.reduce((n, p) => n + p.c + .5, 0) / cells.length;
+        const y = cells.reduce((n, p) => n + p.r + .5, 0) / cells.length;
+        collect(grid.left + 2 + x * step, grid.top + 2 + y * step, color, false);
+    };
+    api.lineScore = (points, cells, getCell, combo = 0, triggerColor) => {
         if (!points || !cells || !cells.length || doc.hidden) return;
         const rects = cells.map(p => getCell(p.r, p.c)?.getBoundingClientRect()).filter(Boolean);
         if (!rects.length) return;
@@ -170,17 +220,20 @@
         if (combo > 1) { const tag = doc.createElement('small'); tag.textContent = text('Серия', 'Combo', '连击') + ' ×' + formatNumber(combo); el.appendChild(tag); }
         const x = rects.reduce((n, b) => n + b.left + b.width / 2, 0) / rects.length;
         const y = rects.reduce((n, b) => n + b.top + b.height / 2, 0) / rects.length;
+        collect(x, y, triggerColor, true);
         el.style.left = Math.max(90, Math.min(innerWidth - 90, x)) + 'px';
-        el.style.top = (y - labels.length * 26) + 'px';
+        el.style.top = Math.max(doc.getElementById('bbGrid').getBoundingClientRect().top + 54, y - labels.length * 28) + 'px';
         doc.body.appendChild(el);
         const half = Math.min(innerWidth / 2 - 12, el.offsetWidth / 2 + 8);
         el.style.left = Math.max(half, Math.min(innerWidth - half, x)) + 'px';
         motion(el, api.reduced() ? [{ opacity: 1 }, { opacity: 0 }] : [
-            { opacity: 0, transform: 'translate(-50%,-25%) scale(.7)' },
-            { opacity: 1, transform: 'translate(-50%,-55%) scale(1.06)', offset: .12 },
-            { opacity: 1, transform: 'translate(-50%,-70%) scale(1)', offset: .78 },
-            { opacity: 0, transform: 'translate(-50%,-110%) scale(.96)' },
-        ], { duration: api.reduced() ? 1600 : 2100, easing: 'ease-out', fill: 'both' });
+            { opacity: 0, transform: 'translate(-50%,-12%) scale(.44)' },
+            { opacity: 1, transform: 'translate(-50%,-58%) scale(1.15)', offset: .12 },
+            { opacity: 1, transform: 'translate(-50%,-62%) scale(.97)', offset: .2 },
+            { opacity: 1, transform: 'translate(-50%,-68%) scale(1)', offset: .28 },
+            { opacity: 1, transform: 'translate(-50%,-89%) scale(1)', offset: .72 },
+            { opacity: 0, transform: 'translate(-50%,-129%) scale(.86)' },
+        ], { duration: api.reduced() ? 1350 : 1160, delay: api.reduced() ? 0 : 74, fill: 'both' });
     };
     api.combo = (value, animate = true) => {
         const label = doc.getElementById('bbComboLabel');
@@ -190,11 +243,6 @@
         if (animate && !api.reduced() && value > 0) {
             label.getAnimations().forEach(a => a.cancel());
             label.animate([{ transform: 'scale(.94)' }, { transform: 'scale(1.06)', offset: .4 }, { transform: 'scale(1)' }], { duration: 420 });
-            const score = doc.getElementById('bbScore');
-            if (score) {
-                score.getAnimations().forEach(a => a.cancel());
-                score.animate([{ transform: 'scale(1.035)' }, { transform: 'scale(1.07)', offset: .38 }, { transform: 'scale(1.035)' }], { duration: 480, easing: 'ease-out' });
-            }
         }
     };
     // All clear: a rainbow sweep of the current material across the empty board, a large caption
@@ -251,22 +299,47 @@
         for (let i = 0; i < 7; i++) doc.body.style.setProperty(`--bb-g${i + 1}`, root.BBMaterialMotion.gradient(theme.id, i));
         doc.body.style.setProperty('--bb-material-accent', theme.accent);
         doc.body.style.setProperty('--bb-material-surface', theme.surface);
+        doc.body.style.setProperty('--bb-impact', materialGlow[theme.id] || 'currentColor');
         renderer.prepare(theme);
-        if (persist) write('bb_material', theme.id);
+        if (persist) { write('bb_material', theme.id); api.onSelect?.(); }
         doc.querySelectorAll('[data-material-choice]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.materialChoice === theme.id)));
         const trigger = doc.getElementById('bbMaterialButton');
         if (trigger) trigger.setAttribute('aria-label', text('Настройки Блок Бласта', 'Block Blast settings', '方块消除设置'));
     }
     api.selectTheme = selectTheme;
+    // Start while the session is being restored, even if the player never opens settings.
+    api.enter = () => {
+        const saved = read('bb_material', theme.id);
+        if (saved !== theme.id || doc.body.dataset.bbMaterial !== theme.id || !doc.body.style.getPropertyValue('--bb-texture')) {
+            selectTheme(saved, false);
+        } else renderer.prepare(theme);
+        renderer.preload(catalog);
+    };
     api.refreshLanguage = () => { selectTheme(theme.id, false); picker?.refresh(); };
     // The app supplies the Progress tab data (server bonuses, invite and channel links).
     let progressSource = null;
     api.setProgressSource = source => { progressSource = source; };
+    function revealMaterial() {
+        if (api.reduced() || doc.hidden || lowPower) return;
+        // Reveal the chosen material once as the sheet leaves. The board has no idle animation.
+        const cells = doc.querySelectorAll('#bbGrid .bb-cell.filled, #bb-screen .bb-shape-preview .bb-block');
+        for (const cell of cells) {
+            const r = Number(cell.dataset.r ?? cell.dataset.ri ?? 0);
+            const c = Number(cell.dataset.c ?? cell.dataset.ci ?? 0);
+            cell.animate([
+                { transform: 'none' },
+                { transform: 'scale(.91)', offset: .24 },
+                { transform: 'scale(1.075)', offset: .56 },
+                { transform: 'none' },
+            ], { duration: 310, delay: (r + c) * 21, easing: 'ease-out' });
+        }
+    }
     api.openPicker = () => {
+        api.enter();
         if (!picker) picker = root.BBMaterialPicker.create({ catalog, textureBase, textureQuery, gradient: root.BBMaterialMotion.gradient, getTheme: () => theme, isCalm: () => calm, isShake: () => shake, getVolume: api.volume, setVolume: api.setVolume, progress: () => progressSource,
             setShake(value) { shake = value; write('bb_shake', shake ? 'on' : 'off'); if (!shake) shakeAnimation?.cancel(); },
             setCalm(value) { calm = value; write('bb_motion', calm ? 'calm' : 'full'); doc.body.dataset.bbMotion = calm ? 'calm' : 'full'; if (calm) { renderer.cleanup(); shakeAnimation?.cancel(); } },
-            selectTheme, reduced: api.reduced, lang });
+            selectTheme, revealMaterial, reduced: api.reduced, lang });
         picker.open();
     };
     doc.addEventListener('visibilitychange', () => { if (doc.hidden) api.cleanup(); });
