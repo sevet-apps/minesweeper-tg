@@ -302,11 +302,12 @@
                 button.type = 'button';
                 button.className = 'bb-picker-choice';
                 button.dataset.materialChoice = item.id;
-                button.innerHTML = `<span class="bb-picker-swatch" data-bb-swatch="${item.id}" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="bb-picker-name"></span><span class="bb-picker-check">${check}</span>`;
+                button.innerHTML = `<span class="bb-picker-swatch" data-bb-swatch="${item.id}" aria-hidden="true">${'<i></i>'.repeat(9)}</span><span class="bb-picker-name"></span><span class="bb-picker-check">${check}</span>`;
                 const swatch = button.querySelector('.bb-picker-swatch');
+                swatch.style.setProperty('--swatch-surface', item.surface || '#26334b');
                 swatch.style.setProperty('--swatch-texture', `url("${options.textureBase}${item.id}.svg${options.textureQuery || ''}")`);
                 // The preview uses the material's own palette, the same one the board renders.
-                if (options.gradient) swatch.querySelectorAll('i').forEach((tile, index) => { tile.style.background = options.gradient(item.id, [4, 3, 1, 6][index]); });
+                if (options.gradient) swatch.querySelectorAll('i').forEach((tile, index) => { tile.style.background = options.gradient(item.id, [4, 5, 6, 3, 2, 0, 4, 3, 1][index]); });
                 button.addEventListener('click', () => {
                     options.selectTheme(item.id);
                     updateSelection();
@@ -314,14 +315,14 @@
                     swatch.getAnimations().forEach(animation => animation.cancel());
                     if (!reduced()) swatch.querySelectorAll('i').forEach((tile, i) => {
                         tile.getAnimations().forEach(a => a.cancel());
-                        const x = i % 2 ? 1 : -1, y = i < 2 ? -1 : 1;
+                        const x = i % 3 - 1, y = Math.floor(i / 3) - 1;
                         const twist = item.id === 'sakura' || item.id === 'cosmos' ? 25 : 6;
                         tile.animate([
                             { transform: 'scale(.94)' },
                             { transform: `translate(${x * 3}px,${y * 3}px) rotate(${x * y * twist}deg) scale(1.1)`, offset: .33 },
                             { transform: 'scale(.96)', offset: .68 },
                             { transform: 'none' },
-                        ], { duration: 380, delay: (i % 2 + Math.floor(i / 2)) * 30, easing: 'ease-out' });
+                        ], { duration: 380, delay: Math.hypot(x, y) * 51, easing: 'ease-out' });
                     });
                     if (!reduced()) swatch.animate(item.id === 'jelly' ? [
                         { transform: 'scale(.92,1.06)' }, { transform: 'scale(1.08,.92)', offset: .32 }, { transform: 'scale(.98,1.02)', offset: .65 }, { transform: 'scale(1)' },

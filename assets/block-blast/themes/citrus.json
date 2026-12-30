@@ -1,0 +1,12 @@
+{
+  "id": "citrus",
+  "name": {
+    "ru": "Цитрус",
+    "en": "Citrus",
+    "zh": "柑橘"
+  },
+  "effect": "juice",
+  "accent": "#eeea50",
+  "surface": "#384121",
+  "description": "Дольки лайма, лимона и апельсина с брызгами сока."
+}

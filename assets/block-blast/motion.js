@@ -55,6 +55,29 @@
         porcelain: mono(['#ffffff', '#f2f6fb', '#cddcee']),
         wood: mono(['#ecb882', '#c4834d', '#8c5229']),
         ice: mono(['#ecfcff', '#94dff7', '#3c9dce']),
+        melon: mono(['#ff8173', '#ff4051', '#d21c45']),
+        gold: mono(['#ffed68', '#ffbf18', '#d5820b']),
+        brick: mono(['#ff9149', '#ec572c', '#9d2818']),
+        jade: mono(['#f4fff5', '#8ee2c1', '#3ba696']),
+        biscuit: mono(['#fff1c1', '#ffbd62', '#c17934']),
+        lava: mono(['#ffe043', '#ff7112', '#cd1515']),
+        wafer: [
+            ['#ff9182','#ff404b','#ca1636'], ['#ffcc6a','#fc9016','#db5608'], ['#ffed76','#ffc307','#cd8300'],
+            ['#a4fe93','#19d47e','#0f966a'], ['#77e4ff','#1195ff','#0c52d8'], ['#b8afff','#6c42ff','#431eba'], ['#ffabe9','#f441b9','#b41076'],
+        ],
+        pixel: vivid, chip: vivid,
+        denim: [
+            ['#ff9191','#e63f54','#9a132f'], ['#ffcc64','#ff871c','#b65417'], ['#ffe87e','#ffc31c','#b67b05'],
+            ['#80e5ad','#23bc74','#00603b'], ['#72bfff','#2480dc','#113c87'], ['#9597e6','#5057d7','#1f2276'], ['#ee9dff','#b44ce0','#6c1a8b'],
+        ],
+        heart: [
+            ['#ffb092','#ff6f80','#f0415a'], ['#ffe5ae','#f3ac66','#ce7144'], ['#fff8ce','#ffdb95','#ff9b50'],
+            ['#fff4d1','#f4be9e','#e68a77'], ['#ffd1ed','#ff91bb','#e34385'], ['#ffbde7','#e16bad','#bd418d'], ['#ffd3e7','#ff95a4','#ea4862'],
+        ],
+        citrus: [
+            ['#ff9983','#ff5231','#ca1e1a'], ['#ffd269','#ff9116','#e64a00'], ['#ffff8c','#ffda14','#ee8f00'],
+            ['#ceff6b','#72cc1b','#238c02'], ['#eeff8d','#bbdf00','#8c9a00'], ['#ffc17c','#ffa20b','#f86700'], ['#ff9e92','#fb395d','#d91639'],
+        ],
     };
     const palette = (id, color) => (PALETTES[id] || vivid)[Math.max(0, Math.min(6, color | 0))];
     const gradient = (id, color) => { const [a, b, c] = palette(id, color); return `linear-gradient(135deg,${a} 0%,${b} 50%,${c} 100%)`; };
@@ -77,6 +100,12 @@
         foam: { pop: 105, flash: .3, white: false, glow: .64, life: 910 },
         petals: { pop: 95, flash: .25, white: false, glow: .48, life: 1060 },
         comet: { pop: 85, flash: .37, white: true, glow: .85, life: 800 },
+        juice: { pop: 92, flash: .23, glow: .63, life: 760 },
+        gilt: { pop: 80, flash: .46, white: true, glow: .8, life: 830 },
+        bake: { pop: 76, flash: .28, glow: .45, life: 800 },
+        rubble: { pop: 72, flash: .28, glow: .56, life: 770 },
+        retro: { pop: 66, flash: .42, white: true, glow: .66, life: 680 },
+        hearts: { pop: 118, flash: .22, glow: .62, life: 960 },
     };
     // Particle groups per material. slots [from, to) index the sprite slots of a colour row; the first
     // group is the material's main body and appears exactly when the cell disappears.
@@ -149,6 +178,31 @@
         comet: [
             { n: 4, slots: [0, 8], kind: 'comet', size: [12, 23], speed: [170, 390], up: [130, 330], g: 715, spin: 7, life: 800, shrink: .55 },
             { n: 5, slots: [15, 16], kind: 'spark', size: [9, 20], speed: [45, 135], life: 650, add: true },
+        ],
+        juice: [
+            { n: 5, slots: [0, 7], kind: 'blob', size: [10, 25], speed: [85, 270], up: [120, 330], g: 1180, spin: 3, life: 730, shrink: .6 },
+            { n: 3, slots: [8, 12], kind: 'chunk', size: [11, 19], speed: [105, 235], up: [130, 305], g: 1070, spin: 11, life: 760, shrink: .43 },
+            { n: 2, slots: [15, 16], kind: 'spark', size: [9, 14], speed: [30, 95], life: 460, add: true },
+        ],
+        gilt: [
+            { n: 4, slots: [0, 8], kind: 'foil', size: [15, 27], speed: [90, 245], up: [170, 335], g: 1160, spin: 7, life: 830, shrink: .31 },
+            { n: 5, slots: [15, 16], kind: 'spark', size: [10, 20], speed: [30, 125], life: 545, add: true },
+        ],
+        bake: [
+            { n: 4, slots: [0, 8], kind: 'chunk', size: [16, 29], speed: [60, 200], up: [95, 235], g: 1100, spin: 9, life: 760, shrink: .32 },
+            { n: 7, slots: [8, 14], kind: 'chunk', size: [6, 14], speed: [110, 285], up: [140, 320], g: 1050, spin: 14, life: 800, shrink: .51 },
+        ],
+        rubble: [
+            { n: 5, slots: [0, 8], kind: 'chunk', size: [18, 30], speed: [60, 215], up: [90, 260], g: 1360, spin: 8, life: 770, shrink: .42 },
+            { n: 5, slots: [8, 14], kind: 'chunk', size: [5, 15], speed: [70, 265], up: [160, 340], g: 1150, spin: 6, life: 685, shrink: .52 },
+        ],
+        retro: [
+            { n: 8, slots: [0, 10], kind: 'chunk', size: [8, 20], speed: [95, 250], up: [105, 248], g: 865, life: 680, shrink: .67 },
+            { n: 3, slots: [10, 13], kind: 'chunk', size: [5, 9], speed: [65, 225], up: [65, 240], g: 650, life: 490, shrink: .84 },
+        ],
+        hearts: [
+            { n: 4, slots: [0, 8], kind: 'float', size: [15, 31], speed: [65, 205], up: [130, 320], g: 76, spin: 1, drag: 2.8, sway: 12, life: 960, shrink: .36 },
+            { n: 3, slots: [15, 16], kind: 'spark', size: [10, 17], speed: [30, 85], life: 605, add: true },
         ],
         // Paint droplets fly off the brush head and drip from the lifting tail; see clear().
         paint: [
@@ -293,7 +347,49 @@
                 return;
             }
             if (bank.mesh && slot < 12) { meshPiece(a, bank, tile, slot, effect); return; }
-            if (effect === 'voltage') {
+            if (effect === 'juice') {
+                if (slot < 8) {
+                    a.beginPath(); a.ellipse(20, 20, 12, 16, -.26, 0, Math.PI * 2);
+                    a.fillStyle = radial(a, 16, 13, 22, [[0, '#fff3d4'], [.36, pal[0]], [.77, pal[1]], [1, pal[2]]]); a.fill();
+                    a.fillStyle = '#ffffffce'; a.beginPath(); a.ellipse(15, 13, 3, 5, .25, 0, Math.PI * 2); a.fill();
+                } else if (bank.theme.id === 'melon') {
+                    a.fillStyle = i % 2 ? '#502132' : '#1fbc5a';
+                    a.beginPath(); a.ellipse(20, 20, 7, 14, -.25, 0, Math.PI * 2); a.fill();
+                    a.strokeStyle = i % 2 ? '#f0d7b7' : '#dcff89'; a.lineWidth = 2.5;
+                    a.beginPath(); a.moveTo(16, 14); a.lineTo(17, 22); a.stroke();
+                } else {
+                    a.beginPath(); a.moveTo(20, 5); a.lineTo(36, 27); a.quadraticCurveTo(20, 41, 4, 27); a.closePath();
+                    a.fillStyle = pal[1]; a.fill(); a.strokeStyle = '#fffaad'; a.lineWidth = 3; a.stroke();
+                }
+            } else if (effect === 'gilt') {
+                a.beginPath(); a.arc(20, 20, 17, 0, Math.PI * 2);
+                a.fillStyle = linear(a, 11, 6, 32, 33, [[0, '#fffaca'], [.48, '#ffd100'], [1, '#ef8105']]); a.fill();
+                a.lineWidth = 2.8; a.strokeStyle = '#fff191'; a.stroke();
+                poly(a, [[20, 7], [24, 16], [32, 20], [24, 24], [20, 33], [16, 24], [8, 20], [16, 16]], '#ae5a05');
+            } else if (effect === 'bake' || effect === 'rubble') {
+                if (slot < 8) {
+                    // Cut crumbs directly from the baked face to retain icing, mortar and cracks.
+                    const x = 5 + rnd() * 8, y = 5 + rnd() * 6;
+                    poly(a, [[4, 14], [x, 5], [30, y], [36, 24], [27, 35], [x, 30]], pal[2]);
+                    a.save(); a.clip();
+                    a.drawImage(tile, (slot % 3) * 26, Math.floor(slot / 3) * 26, 43, 43, 3, 1, 34, 30);
+                    a.restore();
+                } else if (bank.theme.id === 'wafer') {
+                    roundRect(a, 13, 5, 14, 30, 7);
+                    a.fillStyle = ['#fff8e4','#ff6079','#ffcd37','#41eed4'][slot % 4]; a.fill();
+                } else {
+                    poly(a, [[7, 11], [26, 8], [34, 17], [25, 33], [10, 29]], bank.theme.id === 'lava' ? '#ffc03b' : pal[i % 3]);
+                }
+            } else if (effect === 'retro') {
+                a.fillStyle = i >= 10 ? '#eaffff' : pal[i % 3]; a.fillRect(5, 5, 30, 30);
+                a.fillStyle = '#ffffffad'; a.fillRect(5, 5, 30, 5);
+                a.fillStyle = '#30194870'; a.fillRect(5, 30, 30, 5);
+            } else if (effect === 'hearts') {
+                a.beginPath(); a.moveTo(20, 36);
+                a.bezierCurveTo(-13, 13, 12, -5, 20, 11); a.bezierCurveTo(28, -5, 53, 13, 20, 36);
+                a.fillStyle = linear(a, 12, 4, 24, 34, [[0, '#fff6da'], [.36, pal[0]], [1, pal[2]]]); a.fill();
+                a.strokeStyle = bank.light ? '#dc386e' : '#fff1de'; a.lineWidth = 2; a.stroke();
+            } else if (effect === 'voltage') {
                 a.lineCap = 'round'; a.lineJoin = 'round';
                 a.beginPath(); a.moveTo(6, 20); a.lineTo(17, 15 + i % 4); a.lineTo(21, 24); a.lineTo(34, 18);
                 for (const [width, color] of [[11, rgba(pal[1], .23)], [6, pal[1]], [2.4, '#ffffff']]) {
@@ -455,7 +551,7 @@
         function bake(bank, overlay) {
             const a = bank.atlas.getContext('2d');
             a.clearRect(0, 0, bank.atlas.width, bank.atlas.height);
-            const radius = ({ jelly: 26, bubble: 39, sakura: 19 })[bank.theme.id] || 14;
+            const radius = ({ jelly: 26, bubble: 39, sakura: 19, pixel: 4, brick: 6, gold: 9, citrus: 26 })[bank.theme.id] || 14;
             for (let color = 0; color < 7; color++) {
                 const pal = palette(bank.theme.id, color);
                 const tile = makeCanvas(SIZE, SIZE), t = tile.getContext('2d');
@@ -565,6 +661,7 @@
                         }
                     }
                     if (effect === 'wood' && group.kind === 'chunk') p.rot = rnd() * 3.14;
+                    if (effect === 'retro') p.rot = 0;
                     out.push(p);
                 }
             });
@@ -663,7 +760,8 @@
             const u = tau / spec.pop, w = cell.w;
             if (b.sweep) { const g = cell.w * (.86 + .1 * Math.sin(u * Math.PI)), o = (cell.w - g) / 2; tile(b, cell, cell.x + o, cell.y + o, g, g, .62 * (1 - u)); whiten(b, cell.x + o, cell.y + o, g, g, .4 * (1 - u)); return; }
             let sx = 1 + .14 * Math.sin(u * Math.PI / 2), sy = sx, ox = 0, oy = 0, glow = Math.max(spec.flash, .35) * .75 * u;
-            if (effect === 'squish') { sx = 1 + .3 * Math.sin(u * Math.PI); sy = 1 - .26 * Math.sin(u * Math.PI); oy = w * (1 - sy) / 2; glow = .2 * u; }
+            if (effect === 'squish' || effect === 'juice') { sx = 1 + .3 * Math.sin(u * Math.PI); sy = 1 - .26 * Math.sin(u * Math.PI); oy = w * (1 - sy) / 2; glow = .2 * u; }
+            else if (effect === 'hearts') { sx = sy = 1 + .19 * Math.sin(u * Math.PI); oy = -w * .13 * u; }
             else if (effect === 'honey') { sx = 1 - .1 * u; sy = 1 + .32 * u; oy = w * (sy - 1) / 2; glow = .12 * u; }
             else if (effect === 'wood') { sx = 1 + .06 * u; sy = 1 - .1 * u; glow = .2 * u; }
             else if (effect === 'soft') { sx = sy = 1 + .1 * u; glow = .12 * u; }
@@ -712,6 +810,8 @@
                         ctx.strokeStyle = palette(b.bank.theme.id, p.cell.color)[1]; ctx.lineWidth = Math.max(.6, p.w * .2 * k); ctx.lineCap = 'round';
                         ctx.beginPath(); ctx.moveTo(PAD + p.ax, PAD + p.ay); ctx.quadraticCurveTo(PAD + (p.ax + x) / 2, PAD + p.ay + (y - p.ay) * .7, PAD + x, PAD + y - h * .3); ctx.stroke();
                     }
+                } else if (p.kind === 'foil') {
+                    w *= .18 + .82 * Math.abs(Math.cos(s * 13 + p.phase));
                 } else if (p.kind === 'bolt') {
                     rot = Math.atan2(p.vy + p.g * s, p.vx);
                     w *= 1.35 - .5 * u; h *= .72;

@@ -1,0 +1,12 @@
+{
+  "id": "chip",
+  "name": {
+    "ru": "Микрочип",
+    "en": "Microchip",
+    "zh": "芯片"
+  },
+  "effect": "retro",
+  "accent": "#69ffe6",
+  "surface": "#172e43",
+  "description": "Контакты и светящиеся дорожки распадаются на квадраты."
+}

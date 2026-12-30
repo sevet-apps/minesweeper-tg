@@ -4,8 +4,20 @@
     const catalog = [
         ['classic', 'Классика', 'Classic', '经典', 'classic', '#a7c9ff', '#26334b'],
         ['jelly', 'Желе', 'Jelly', '果冻', 'squish', '#a8e9dd', '#203c3b'],
-        ['wool', 'Шерсть', 'Wool', '毛线', 'soft', '#efb6d1', '#342a3e'],
         ['gem', 'Кристалл', 'Crystal', '宝石', 'shatter', '#becbff', '#262d48'],
+        ['melon', 'Арбуз', 'Melon', '西瓜', 'juice', '#ff525b', '#4a252e'],
+        ['gold', 'Золото', 'Gold', '黄金', 'gilt', '#ffbf21', '#50361f'],
+        ['wafer', 'Глазурь', 'Frosting', '糖霜', 'bake', '#ffbddc', '#493142'],
+        ['brick', 'Кирпич', 'Brick', '砖墙', 'rubble', '#f46b45', '#512f2d'],
+        ['pixel', 'Пиксель', 'Pixel', '像素', 'retro', '#76e4ff', '#282250'],
+        ['heart', 'Сердца', 'Hearts', '爱心', 'hearts', '#ff8aaf', '#472439'],
+        ['jade', 'Нефрит', 'Jade', '翡翠', 'shatter', '#7fe3c4', '#193c36'],
+        ['biscuit', 'Печенье', 'Cookies', '饼干', 'bake', '#fcc66d', '#4b3329'],
+        ['denim', 'Джинс', 'Denim', '牛仔布', 'soft', '#89baff', '#1e3348'],
+        ['citrus', 'Цитрус', 'Citrus', '柑橘', 'juice', '#eeea50', '#384121'],
+        ['lava', 'Лава', 'Lava', '熔岩', 'rubble', '#ff681e', '#411f29'],
+        ['chip', 'Микрочип', 'Microchip', '芯片', 'retro', '#69ffe6', '#172e43'],
+        ['wool', 'Шерсть', 'Wool', '毛线', 'soft', '#efb6d1', '#342a3e'],
         ['paint', 'Краски', 'Paint', '颜料', 'paint', '#f2b5a0', '#41302d'],
         ['cheese', 'Сыр', 'Cheese', '芝士', 'crumb', '#ffda80', '#403522'],
         ['honey', 'Мёд', 'Honey', '蜂蜜', 'honey', '#edbb65', '#3d3121'],
@@ -31,6 +43,7 @@
     const particleBudget = (count, calm, lowPower) => calm ? 0 : Math.min(lowPower ? 192 : 360, count * 12);
     const materialGlow = {
         cheese: '#f8bd44', honey: '#f5a409', porcelain: '#a8c8ff', wood: '#c28d61', ice: '#8bd5ed',
+        gold: '#ffbf21', melon: '#ff525b', brick: '#f46b45', jade: '#7fe3c4', biscuit: '#fcc66d', lava: '#ff681e',
     };
     const previewGlowHex = (themeId, pieceHex) => materialGlow[themeId] || pieceHex;
     // One cancellable counter; a newer score can never be overwritten by an older frame.
@@ -58,7 +71,7 @@
     const doc = root.document;
     const textureBase = new URL('./themes/', doc.currentScript?.src || new URL('assets/block-blast/visuals.js', doc.baseURI)).href;
     // Bumped with the textures, so a cached WebView never mixes an old texture with new palettes.
-    const textureQuery = '?v=20261230';
+    const textureQuery = '?v=20261231';
     const media = root.matchMedia('(prefers-reduced-motion: reduce)');
     const read = (key, fallback) => { try { return localStorage.getItem(key) || fallback; } catch (_) { return fallback; } };
     const write = (key, value) => { try { localStorage.setItem(key, value); } catch (_) {} };
@@ -80,7 +93,13 @@
     api.theme = () => theme;
     api.impactTime = () => root.BBMaterialMotion.impactTime(theme.effect);
     api.volume = () => volume;
-    api.setVolume = value => { volume = Math.max(0, Math.min(100, Math.round(Number(value) || 0))); write('bb_volume', String(volume)); };
+    api.setVolume = value => {
+        const wasMuted = !volume;
+        volume = Math.max(0, Math.min(100, Math.round(Number(value) || 0)));
+        root.BBSound?.setVolume(volume);
+        if (volume && wasMuted) root.bbInitSounds?.();
+        write('bb_volume', String(volume));
+    };
     api.previewGlow = pieceHex => previewGlowHex(theme.id, pieceHex);
     function motion(el, frames, options) {
         const animation = el.animate(frames, options);
@@ -102,6 +121,7 @@
     }
     api.cleanup = () => {
         counter.stop();
+        root.BBSound?.stop();
         scorePulse?.cancel(); scorePulse = null;
         shakeAnimation?.cancel(); shakeAnimation = null;
         for (const [animation, el] of active) { animation.cancel(); el.remove(); }
@@ -207,7 +227,7 @@
         const y = cells.reduce((n, p) => n + p.r + .5, 0) / cells.length;
         collect(grid.left + 2 + x * step, grid.top + 2 + y * step, color, false);
     };
-    api.lineScore = (points, cells, getCell, combo = 0, triggerColor) => {
+    api.lineScore = (points, cells, getCell, combo = 0, triggerColor, lines = 1) => {
         if (!points || !cells || !cells.length || doc.hidden) return;
         const rects = cells.map(p => getCell(p.r, p.c)?.getBoundingClientRect()).filter(Boolean);
         if (!rects.length) return;
@@ -216,8 +236,18 @@
         const el = doc.createElement('div');
         el.className = 'bb-line-score';
         el.textContent = '+' + formatNumber(points);
-        // Like the original's combo callout, but tucked under the points instead of a second banner.
-        if (combo > 1) { const tag = doc.createElement('small'); tag.textContent = text('Серия', 'Combo', '连击') + ' ×' + formatNumber(combo); el.appendChild(tag); }
+        // A single callout travels with the score. The full-board bonus supersedes it.
+        const milestone = combo >= 5 && combo % 5 === 0;
+        const shout = lines >= 4 ? text('Супер!', 'Super!', '太棒了！') :
+            lines === 3 ? text('Три линии!', 'Triple!', '三连消！') :
+            lines === 2 ? text('Две линии!', 'Double!', '双连消！') :
+            milestone ? text('Браво!', 'Bravo!', '漂亮！') : '';
+        if (shout || combo > 1) {
+            const tag = doc.createElement('small');
+            tag.textContent = shout || text('Комбо', 'Combo', '连击') + ' ×' + formatNumber(combo);
+            if (shout) tag.className = 'bb-cheer';
+            el.appendChild(tag);
+        }
         const x = rects.reduce((n, b) => n + b.left + b.width / 2, 0) / rects.length;
         const y = rects.reduce((n, b) => n + b.top + b.height / 2, 0) / rects.length;
         collect(x, y, triggerColor, true);
@@ -238,11 +268,15 @@
     api.combo = (value, animate = true) => {
         const label = doc.getElementById('bbComboLabel');
         if (!label) return;
-        const content = value > 0 ? text('Серия', 'Combo', '连击') + ' ×' + formatNumber(value) : '';
-        if (label.textContent !== content) label.textContent = content;
+        const name = text('Комбо', 'Combo', '连击');
+        const content = value > 0 ? (value >= 1000 ? '' : name + ' ') + '×' + formatNumber(value) : name;
+        if (label.textContent !== content) {
+            label.textContent = content;
+            label.classList.toggle('is-live', value > 0);
+        }
         if (animate && !api.reduced() && value > 0) {
             label.getAnimations().forEach(a => a.cancel());
-            label.animate([{ transform: 'scale(.94)' }, { transform: 'scale(1.06)', offset: .4 }, { transform: 'scale(1)' }], { duration: 420 });
+            label.animate([{ transform: 'scale(.87)' }, { transform: 'scale(1.14)', offset: .36 }, { transform: 'scale(.98)', offset: .7 }, { transform: 'scale(1)' }], { duration: 385, easing: 'ease-out' });
         }
     };
     // All clear: a rainbow sweep of the current material across the empty board, a large caption

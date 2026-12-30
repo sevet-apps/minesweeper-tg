@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru" data-liquid-glass-available="false">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-//kcPvQISjJ/EZzOhfe2DSFwB3UOQiOOeiYQ6xKa0iw=' 'sha256-ZTaB1lsJRI8cLsVy3L+j9ahq65SGwnDjCveEjnOpAHM=' 'sha256-j4zR/zmaKo5b6HDbR1jVI+rBu/75dGpg5g3f24o2rdQ=' 'sha256-ij0HVOY2S3bNjfqBq3Tf1S3IYuyZwmgck5gl7a0klZE=' https://telegram.org https://cdn.jsdelivr.net https://cdn.socket.io https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' https: data: blob:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' data: https://spark-game-backend.onrender.com wss://spark-game-backend.onrender.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://telegram.org; worker-src 'self' blob:; media-src 'self' blob:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-//kcPvQISjJ/EZzOhfe2DSFwB3UOQiOOeiYQ6xKa0iw=' 'sha256-ZTaB1lsJRI8cLsVy3L+j9ahq65SGwnDjCveEjnOpAHM=' 'sha256-j4zR/zmaKo5b6HDbR1jVI+rBu/75dGpg5g3f24o2rdQ=' 'sha256-zyps7AiPFfhAmP6xB5QF6NpD6ZmPBasSSXdSbsN0E1g=' https://telegram.org https://cdn.jsdelivr.net https://cdn.socket.io https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' https: data: blob:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' data: https://spark-game-backend.onrender.com wss://spark-game-backend.onrender.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://telegram.org; worker-src 'self' blob:; media-src 'self' blob:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="theme-color" content="#ffffff">
@@ -493,12 +493,7 @@
         } 
         
         .back-btn { color: var(--accent); font-size: 17px; font-weight: 500; display: flex; align-items: center; gap: 4px; cursor: pointer; } 
-        /* Block Blast: «Меню» и «Лучший» — одна строка, шкала комбо строкой ниже.
-           Раскладка задана явными строками, а не выравниванием колонки, чтобы
-           кнопка не съезжала при изменении высоты шкалы или плашки ×1.5. */
-        .bb-top-bar { flex-direction: column; align-items: stretch; gap: 6px; }
-        .bb-tb-row { display: flex; align-items: center; justify-content: space-between; }
-        .bb-tb-row2 { justify-content: flex-end; gap: 8px; }
+        .bb-top-bar { flex-direction: column; align-items: stretch; }
         .bb-best { font-weight: 700; font-size: 18px; }
         /* SF Pro Display gives the broad, clean game-counter numerals from the
            reference. Android falls back to the metrically similar system stack. */
@@ -3639,8 +3634,8 @@
         }
 
     </style>
-    <link rel="stylesheet" href="assets/block-blast/visuals.css?v=20261230">
-    <link rel="stylesheet" href="assets/block-blast/picker.css?v=20261230">
+    <link rel="stylesheet" href="assets/block-blast/visuals.css?v=20261231">
+    <link rel="stylesheet" href="assets/block-blast/picker.css?v=20261231">
     <link rel="stylesheet" href="assets/ui/tokens.css">
     <link rel="stylesheet" href="assets/ui/app.css?v=2026122103">
     <script src="assets/ui/sheets.js?v=2026122102" defer></script>
@@ -3659,9 +3654,10 @@
     <script src="assets/ui/native-back.js?v=20261001"></script>
     <script src="assets/ui/player-presence.js?v=2026122102"></script>
     <script src="assets/block-blast/hand.js?v=20261025"></script>
-    <script src="assets/block-blast/motion.js?v=20261230"></script>
-    <script src="assets/block-blast/picker.js?v=20261230"></script>
-    <script src="assets/block-blast/visuals.js?v=20261230"></script>
+    <script src="assets/block-blast/motion.js?v=20261231"></script>
+    <script src="assets/block-blast/picker.js?v=20261231"></script>
+    <script src="assets/block-blast/sound.js?v=20261231"></script>
+    <script src="assets/block-blast/visuals.js?v=20261231"></script>
 </head>
 <body>
     <div class="app-loader" id="appLoader" aria-hidden="true">
@@ -4369,7 +4365,23 @@
     <div id="chess-screen" class="game-overlay" data-i18n-skip></div>
     <section id="playerAdminScreen" class="game-overlay pa" role="dialog" aria-modal="true" aria-label="Сводка игроков" data-i18n-skip hidden></section>
     <div id="nardy-screen" class="game-overlay" data-i18n-skip></div>
-    <div id="bb-screen" class="game-overlay"> <div class="game-top-bar bb-top-bar"> <div class="bb-tb-row"> <div class="back-btn" data-spark-onclick="h67"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg><span data-i18n="menu">Меню</span></div> <div class="bb-best"><span id="bbBestScore">0</span><span data-i18n="best">Best</span></div><button id="bbMaterialButton" class="bb-style-button" type="button" aria-label="Настройки Блок Бласта" data-spark-onclick="h68"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button> </div> <div class="bb-tb-row bb-tb-row2"> <div id="bbComboBar" class="bb-combo-bar"><div class="bb-combo-seg"></div><div class="bb-combo-seg"></div><div class="bb-combo-seg"></div></div><span id="bbComboLabel" class="bb-combo-label"></span> </div> </div> <div class="bb-game-container">  <div class="bb-score-box" id="bbScore">0</div> <div id="bbGrid" class="bb-grid"></div> <div class="bb-footer"> <div class="bb-shape-container" id="shape0"></div> <div class="bb-shape-container" id="shape1"></div> <div class="bb-shape-container" id="shape2"></div> </div> </div> </div>
+    <div id="bb-screen" class="game-overlay">
+        <div class="game-top-bar bb-top-bar">
+            <div class="bb-tb-row">
+                <div class="bb-streak">
+                    <div id="bbComboBar" class="bb-combo-bar" role="meter" aria-labelledby="bbComboLabel" aria-valuemin="0" aria-valuemax="3" aria-valuenow="0">
+                        <div class="bb-combo-seg"></div><div class="bb-combo-seg"></div><div class="bb-combo-seg"></div>
+                    </div>
+                    <span id="bbComboLabel" class="bb-combo-label"></span>
+                </div>
+                <div class="bb-best"><span id="bbBestScore">0</span><span data-i18n="best">Best</span></div>
+                <div class="bb-actions">
+                    <button type="button" class="back-btn" data-spark-onclick="h67"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg><span data-i18n="menu">Меню</span></button>
+                    <button id="bbMaterialButton" class="bb-style-button" type="button" aria-label="Настройки Блок Бласта" data-spark-onclick="h68"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+                </div>
+            </div>
+        </div>
+        <div class="bb-game-container">  <div class="bb-score-box" id="bbScore">0</div> <div id="bbGrid" class="bb-grid"></div> <div class="bb-footer"> <div class="bb-shape-container" id="shape0"></div> <div class="bb-shape-container" id="shape1"></div> <div class="bb-shape-container" id="shape2"></div> </div> </div> </div>
     
     <div id="sudoku-screen" class="game-overlay"> 
         <div class="game-top-bar"> 
@@ -6266,7 +6278,7 @@
             if (lang === 'ru' || localePacks[lang]) return;
             if (!supportedLanguages.includes(lang)) throw new Error('Unsupported language');
             if (!localeRequests[lang]) {
-                localeRequests[lang] = fetch(`locales/${lang}.json?v=20261230`)
+                localeRequests[lang] = fetch(`locales/${lang}.json?v=20261231`)
                     .then(response => {
                         if (!response.ok) throw new Error(`Locale ${lang}: HTTP ${response.status}`);
                         return response.json();
@@ -9244,7 +9256,7 @@
             [[0, 1], [1, 0], [1, 0]],
             [[1, 0], [0, 1], [0, 1]]
         ];
-        BBVisuals.onSelect = () => bbHaptic('select');
+        BBVisuals.onSelect = () => { bbHaptic('select'); bbPlaySample('select'); };
         const COLORS = ['bb-c-1','bb-c-2','bb-c-3','bb-c-4','bb-c-5','bb-c-6','bb-c-7'];
         const DRAG_LIFT_Y = 150;
         const isDesktop = () => document.body.classList.contains('desktop');
@@ -9401,6 +9413,7 @@
         }
 
         async function startBlockBlastCheck() {
+            bbInitSounds();
             BBVisuals.enter();
             await retryPendingBBResult();
             if (!BB_TOURNAMENT_ENABLED) {
@@ -9829,28 +9842,33 @@
         const bbSoundBuffers = {};
         function getBBAudioCtx() {
             if (!bbAudioCtx) bbAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
-            if (bbAudioCtx.state === 'suspended') bbAudioCtx.resume();
+            if (bbAudioCtx.state === 'suspended' || bbAudioCtx.state === 'interrupted') bbAudioCtx.resume()?.catch(() => {});
             return bbAudioCtx;
         }
-        // Decode all embedded samples into AudioBuffers (called lazily on first
-        // user gesture so autoplay policies are satisfied).
+        // Keep the embedded samples ready as a fallback on a slow or offline first launch.
+        const bbDecoding = new Set();
         async function bbInitSounds() {
-            if (!(window.AudioContext || window.webkitAudioContext)) return;
+            if (!BBVisuals.volume() || !(window.AudioContext || window.webkitAudioContext)) return;
             let ctx;
             try { ctx = getBBAudioCtx(); } catch (_) { return; }
+            window.BBSound?.prepare(ctx);
             for (const key of Object.keys(bbSoundData)) {
-                if (bbSoundBuffers[key]) continue;
+                if (bbSoundBuffers[key] || bbDecoding.has(key)) continue;
+                bbDecoding.add(key);
                 try {
                     const resp = await fetch(bbSoundData[key]);
                     const arr = await resp.arrayBuffer();
                     bbSoundBuffers[key] = await ctx.decodeAudioData(arr);
-                } catch (e) { /* ignore */ }
+                } catch (_) { /* A later gesture may retry. */ }
+                finally { bbDecoding.delete(key); }
             }
         }
-        function bbPlaySample(key, volume) {
+        function bbPlaySample(key, volume, info) {
             try {
                 if (BBVisuals.volume() === 0) return;
                 const ctx = getBBAudioCtx();
+                if (globalThis.BBSound?.play(ctx, BBVisuals.volume(), key, BBVisuals.theme().id, info)) return;
+                if (key === 'select') key = 'pickup';
                 const buf = bbSoundBuffers[key];
                 if (!buf) { bbInitSounds(); return; } // not ready yet
                 const src = ctx.createBufferSource();
@@ -9858,12 +9876,14 @@
                 const g = ctx.createGain();
                 g.gain.value = (volume == null ? 1 : volume) * BBVisuals.volume() / 100;
                 src.connect(g); g.connect(ctx.destination);
-                src.start(0);
+                src.start(0, key === 'clear' ? .05 : .06);
             } catch (e) {}
         }
         function bbPlayPickup() { bbPlaySample('pickup', 0.9); }
         function bbPlayPlace()  { bbPlaySample('place', 0.9); }
-        function bbPlayClear()  { bbPlaySample('clear', 1.0); }
+        function bbPlayClear(lines, all) {
+            bbPlaySample('clear', 1, { lines, all, combo: bbCombo, impact: BBVisuals.impactTime() });
+        }
         // Telegram haptics as in the original: a short tap on pickup, a tick per board cell
         // while dragging, a thud on placement and a heavier double knock when a line clears.
         let bbLastHaptic = 0;
@@ -10208,14 +10228,13 @@
         }
 
         function placeShape(matrix, r, c, color) {
-            bbPlayPlace();
             const occupied = [];
             matrix.forEach((row, i) => row.forEach((v, j) => { if (v) occupied.push({ r: r + i, c: c + j }); }));
             BBVisuals.occlude(occupied);
             // A clearing placement gets the stronger clear haptic instead of two overlapping taps.
             const completes = occupied.some(pos => bbGrid[pos.r].every((v, cc) => v !== 0 || occupied.some(o => o.r === pos.r && o.c === cc))
                 || bbGrid.every((row, rr) => row[pos.c] !== 0 || occupied.some(o => o.r === rr && o.c === pos.c)));
-            if (!completes) bbHaptic('medium');
+            if (!completes) { bbPlayPlace(); bbHaptic('medium'); }
             for (const pos of occupied) {
                 bbGrid[pos.r][pos.c] = color;
                 const cell = getCellFast(pos.r, pos.c);
@@ -10249,12 +10268,12 @@
             bbCombo += total;
             bbComboBuffer = BB_SCORING.COMBO_BUFFER_MOVES;
             bbClearHaptic(total, BBVisuals.impactTime?.());
-            bbPlayClear();
             BBVisuals.clearLines(rows, cols, getCellFast, triggerColor, placedCells);
             BBVisuals.uniqueCells(rows, cols).forEach(({ r, c }) => { bbGrid[r][c] = 0; });
+            bbPlayClear(total, countFreeCells() === BB_ROWS * BB_COLS);
             const points = bbLineScore(total, bbCombo);
             addScore(points);
-            BBVisuals.lineScore(points, placedCells, getCellFast, bbCombo, triggerColor);
+            BBVisuals.lineScore(points, placedCells, getCellFast, bbCombo, triggerColor, total);
             BBVisuals.combo(bbCombo);
             checkAllClear(rows, cols);
             saveBBState();
@@ -10281,6 +10300,7 @@
             const count = bbCombo > 0 ? Math.max(0, Math.min(bbComboBuffer, BB_SCORING.COMBO_BUFFER_MOVES)) : 0;
             if (bar.dataset.filledCount === String(count)) return;
             bar.dataset.filledCount = String(count);
+            bar.setAttribute('aria-valuenow', String(count));
             const token = Symbol('combo');
             bar.__bbRenderToken = token;
             const segments = bar.querySelectorAll('.bb-combo-seg');

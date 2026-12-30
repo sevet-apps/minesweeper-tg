@@ -51,27 +51,45 @@ body:has(> #bb-screen.visible) > :is(.game-overlay,.modal-overlay,.bb-spectator-
 .bb-best, .lb-val, #stickyVal, #bbSpectatorScore { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .bb-line-score { position: fixed; pointer-events: none; line-height: 1; transform: translate(-50%,-50%); }
 .bb-score-spark { position: fixed; z-index: 10498; pointer-events: none; width: 9px; height: 9px; margin: -4.5px; background: #fff; border: 2px solid currentColor; border-radius: 50%; box-shadow: 0 0 5px currentColor, 0 0 12px currentColor; }
-/* The header mirrors chess: equal side columns keep the record centred, a round 38px gear sits on the right. */
-#bb-screen .bb-tb-row:first-child { display: grid; grid-template-columns: 1fr minmax(0,auto) 1fr; align-items: center; gap: 10px; min-height: 38px; }
-#bb-screen .back-btn { min-height: 38px; justify-self: start; }
+/* Keep the record centred with or without Telegram's native Back button. */
+#bb-screen .bb-top-bar { padding-inline: clamp(14px,5vw,20px); }
+#bb-screen .bb-tb-row { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); align-items: center; gap: 6px; min-height: 40px; }
+#bb-screen .bb-actions { display: flex; justify-self: end; gap: 6px; }
+#bb-screen .back-btn { display: grid; place-items: center; padding: 0; width: 38px; height: 38px; border: 0; border-radius: 50%; background: var(--ui-track); color: var(--ui-text); }
+#bb-screen .back-btn span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+#bb-screen .back-btn svg { width: 21px; height: 21px; }
 #bb-screen .bb-best { grid-column: 2; display: flex; flex-direction: column; align-items: center; min-width: 0; margin: 0; line-height: 1.15; text-align: center; }
-#bbBestScore { font-size: 16px; font-weight: 700; color: var(--ui-text); letter-spacing: -.02em; }
+#bbBestScore { font-size: clamp(15px,4.2vw,17px); font-weight: 750; color: var(--ui-text); letter-spacing: -.02em; }
 #bb-screen .bb-best > [data-i18n] { margin-top: 2px; font-family: var(--ui-font); font-size: 12.5px; font-weight: 600; letter-spacing: 0; color: var(--ui-muted); white-space: nowrap; }
 .bb-style-button { grid-column: 3; justify-self: end; position: relative; flex-shrink: 0; width: 38px; height: 38px; margin: 0; padding: 0; border: 0; border-radius: 50%; background: var(--ui-track); color: var(--ui-text); font-size: 0; line-height: 0; appearance: none; -webkit-appearance: none; cursor: pointer; transition: transform var(--ui-press) var(--ui-ease), background-color .2s; -webkit-tap-highlight-color: transparent; }
 /* The icon is positioned from the button centre, so neither WebKit button padding nor the baseline can shift it. */
 .bb-style-button svg { position: absolute; left: 50%; top: 50%; display: block; width: 20px; height: 20px; transform: translate(-50%,-50%); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
 .bb-style-button:active { transform: scale(.9); }
 .bb-style-button:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
-/* Combo streak: three slim pills and a short label, centred under the record. */
-#bb-screen .bb-tb-row2 { position: relative; justify-content: center; gap: 0; min-height: 22px; }
-#bb-screen .bb-combo-bar { gap: 4px; padding: 0; background: none; border: 0; border-radius: 0; }
-#bb-screen .bb-combo-seg { width: 22px; height: 6px; border-radius: 3px; background: var(--ui-track); }
-#bb-screen .bb-combo-seg::after { border-radius: 3px; box-shadow: none; background: linear-gradient(90deg,#ffb340,#ff8a00); }
-/* The pills stay put; the label appears beside them without shifting the row. */
-.bb-combo-label { position: absolute; left: calc(50% + 45px); top: 0; line-height: 22px; font-family: var(--ui-font); font-size: 12.5px; font-weight: 700; white-space: nowrap; color: #ff9500; transform-origin: left center; }
-[data-theme="light"] .bb-combo-label { color: #d97800; }
+/* The three segments are the remaining moves before a streak expires. */
+#bb-screen .bb-streak { width: clamp(80px,25vw,104px); max-width: 100%; justify-self: start; text-align: center; }
+#bb-screen .bb-combo-bar { display: flex; align-items: center; height: 19px; gap: 4px; padding: 0; background: none; border: 0; }
+#bb-screen .bb-combo-seg { flex: 1; height: 11px; border-radius: 6px; background: var(--ui-track); }
+#bb-screen .bb-combo-seg::after { border-radius: inherit; box-shadow: none; background: #ff9f0a; }
+#bb-screen .bb-combo-seg:nth-child(2)::after { background: #ffb325; }
+#bb-screen .bb-combo-seg:nth-child(3)::after { background: #ffcc42; }
+#bb-screen .bb-combo-bar[data-filled-count="1"] .bb-combo-seg:first-child::after { background: #ff703b; }
+#bb-screen .bb-combo-seg.just-filled { animation: bbMeterIn .35s ease-out; }
+#bb-screen .bb-combo-seg.just-filled::after { animation: none; }
+#bb-screen .bb-combo-seg:nth-child(2).just-filled { animation-delay: 45ms; }
+#bb-screen .bb-combo-seg:nth-child(3).just-filled { animation-delay: 90ms; }
+@keyframes bbMeterIn { 0% { transform: scale(.85); } 45% { transform: scale(1.05,1.22); } 100% { transform: none; } }
+.bb-combo-label { display: block; margin-top: 2px; font: 600 12.5px/1.15 var(--ui-font); font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ui-muted); }
+.bb-combo-label.is-live { color: #ffb340; font-weight: 750; }
+[data-theme="light"] .bb-combo-label.is-live { color: #ae5700; }
 [data-theme="light"] #bb-screen .bb-combo-seg { background: #d6d6dc; }
-.bb-combo-label:empty { display: none; }
+#bb-screen .bb-combo-bar[data-filled-count="1"] + .bb-combo-label { color: #ff814e; }
+[data-theme="light"] #bb-screen .bb-combo-bar[data-filled-count="1"] + .bb-combo-label { color: #c03d0e; }
+@media (max-width: 350px) {
+    #bb-screen .bb-combo-seg { height: 10px; }
+    #bb-screen .bb-combo-label { font-size: 11.5px; }
+    #bbBestScore { font-size: 14px; }
+}
 #bbHudVpnCta { position: absolute; right: 0; top: 50%; transform: translateY(-50%); }
 .bb-material-fx { position: absolute; inset: 0; pointer-events: none; z-index: 5; contain: layout style; }
 #bbMaterialCanvas { position: absolute; pointer-events: none; z-index: 5; }
@@ -106,6 +124,10 @@ body[data-bb-material="jelly"] :is(.bb-cell.filled,.bb-block) { border-radius: 2
 body[data-bb-material="gem"] :is(.bb-cell.filled,.bb-block) { border-radius: 15%; }
 body[data-bb-material="bubble"] :is(.bb-cell.filled,.bb-cell.bb-shadow,.bb-cell.pre-clear,.bb-block) { border-radius: 41%; }
 body[data-bb-material="sakura"] :is(.bb-cell.filled,.bb-cell.bb-shadow,.bb-cell.pre-clear,.bb-block) { border-radius: 20%; }
+body[data-bb-material="pixel"] :is(.bb-cell.filled,.bb-cell.bb-shadow,.bb-cell.pre-clear,.bb-block) { border-radius: 4%; }
+body[data-bb-material="gold"] :is(.bb-cell.filled,.bb-cell.bb-shadow,.bb-cell.pre-clear,.bb-block) { border-radius: 9%; }
+body[data-bb-material="brick"] :is(.bb-cell.filled,.bb-cell.bb-shadow,.bb-cell.pre-clear,.bb-block) { border-radius: 6%; }
+body[data-bb-material="citrus"] :is(.bb-cell.filled,.bb-cell.bb-shadow,.bb-cell.pre-clear,.bb-block) { border-radius: 27%; }
 /* A candidate placement remains visibly translucent for monochrome materials too. */
 .bb-cell.bb-shadow:not(.filled) { opacity: .42; }
 #bb-screen .bb-cell.place-pop { z-index: 2; animation: bbLand .33s ease-out; }
@@ -122,7 +144,7 @@ body[data-bb-material="sakura"] :is(.bb-cell.filled,.bb-cell.bb-shadow,.bb-cell.
     box-shadow: 0 0 8px var(--bb-impact, currentColor); animation: bbContact .3s ease-out both;
 }
 @keyframes bbContact { 0% { opacity: .38; transform: scale(.96); } 22% { opacity: .93; } 100% { opacity: 0; transform: scale(1.39); } }
-body[data-bb-material="jelly"] #bb-screen .bb-cell.place-pop { animation: bbJellyPlace .44s ease-out; }
+body:is([data-bb-material="jelly"],[data-bb-material="melon"],[data-bb-material="citrus"]) #bb-screen .bb-cell.place-pop { animation: bbJellyPlace .44s ease-out; }
 body[data-bb-material="wool"] #bb-screen .bb-cell.place-pop { animation: bbSoftPlace .42s ease-out; }
 body[data-bb-material="bubble"] #bb-screen .bb-cell.place-pop { animation: bbJellyPlace .5s ease-out; }
 body:is([data-bb-material="sakura"],[data-bb-material="cosmos"]) #bb-screen .bb-cell.place-pop { animation: bbBloom .42s ease-out; }
@@ -156,6 +178,15 @@ body[data-bb-material="ice"] #bb-screen .bb-cell.pre-clear { animation: bbIceTre
 body[data-bb-motion="calm"] #bb-screen .bb-cell.pre-clear, body.lite-mode #bb-screen .bb-cell.pre-clear { animation: none !important; }
 @media (prefers-reduced-motion: reduce) { #bb-screen .bb-cell.pre-clear { animation: none !important; } }
 .bb-line-score small { display: block; margin-top: 3px; text-align: center; font-size: .5em; font-weight: 800; letter-spacing: -.01em; color: #ffb340; -webkit-text-fill-color: #ffb340; }
+.bb-line-score .bb-cheer { font-size: .66em; color: #ffd05f; -webkit-text-fill-color: #ffd05f; font-weight: 850; }
+.bb-cheer::before, .bb-cheer::after { content: ''; display: inline-block; vertical-align: middle; margin: 0 .28em; width: .68em; height: .85em; background: #ffce4d; clip-path: polygon(50% 0,64% 36%,100% 50%,64% 64%,50% 100%,36% 64%,0 50%,36% 36%); }
+@media (prefers-reduced-motion: no-preference) {
+    body:not(.lite-mode)[data-bb-motion="full"] .bb-cheer { animation: bbCheerIn .42s .13s ease-out both; }
+    body:not(.lite-mode)[data-bb-motion="full"] .bb-cheer::before,
+    body:not(.lite-mode)[data-bb-motion="full"] .bb-cheer::after { animation: bbCheerStar .67s .22s ease-out both; }
+}
+@keyframes bbCheerIn { 0% { opacity: 0; transform: translateY(3px) scale(.75); } 50% { opacity: 1; transform: scale(1.08); } 100% { opacity: 1; transform: none; } }
+@keyframes bbCheerStar { 0% { transform: scale(0) rotate(-35deg); } 46% { transform: scale(1.25) rotate(10deg); } 100% { transform: scale(.85); } }
 /* All clear: a big outlined caption over the board and a rainbow rim; the sweep itself is on the canvas. */
 .bb-allclear { position: absolute; left: 50%; top: 50%; z-index: 9; display: flex; flex-direction: column; align-items: center; gap: 6px; width: max-content; max-width: 96%; transform: translate(-50%,-50%); pointer-events: none; text-align: center; line-height: 1; }
 .bb-allclear strong { font-family: "SF Pro Display", -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", Arial, sans-serif; font-size: clamp(30px, 9.5vw, 42px); font-weight: 900; letter-spacing: -.03em; white-space: nowrap; color: #fff; -webkit-text-fill-color: #fff; text-shadow: 0 3px 0 #172235, 2px 0 #172235, -2px 0 #172235, 0 -2px #172235, 0 0 24px rgba(255,255,255,.35); }

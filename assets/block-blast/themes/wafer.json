@@ -1,0 +1,12 @@
+{
+  "id": "wafer",
+  "name": {
+    "ru": "Глазурь",
+    "en": "Frosting",
+    "zh": "糖霜"
+  },
+  "effect": "bake",
+  "accent": "#ffbddc",
+  "surface": "#493142",
+  "description": "Рифлёная вафля с кремом и цветной посыпкой."
+}
