@@ -1,15 +1,6 @@
 /* Material overlays share a single decoded SVG per theme. No animated filters. */
 .bb-cell, .bb-block { position: relative; }
 #bb-screen { background: var(--bg-color); }
-/* Once the opaque game has slid in, WebKit can skip painting the menu beneath it.
-   Removing .visible restores it before the first frame of the return slide. */
-@keyframes bbMenuCovered { to { visibility: hidden; } }
-body:has(> #bb-screen.visible) > :is(#view-games,#bgPattern,#tabBar) {
-    animation: bbMenuCovered 0s .4s forwards;
-}
-body:has(> #bb-screen.visible) > :is(.game-overlay,.modal-overlay,.bb-spectator-overlay,.title-reward-overlay):not(.visible) * {
-    animation-play-state: paused !important;
-}
 #bb-screen .bb-top-bar { max-width: 460px; width: 100%; margin-inline: auto; }
 /* On tall screens the play area sits a little lower, nearer the thumb; short screens are unchanged. */
 #bb-screen .bb-game-container { flex: 1; min-height: 0; height: auto; }
@@ -178,15 +169,32 @@ body[data-bb-material="ice"] #bb-screen .bb-cell.pre-clear { animation: bbIceTre
 body[data-bb-motion="calm"] #bb-screen .bb-cell.pre-clear, body.lite-mode #bb-screen .bb-cell.pre-clear { animation: none !important; }
 @media (prefers-reduced-motion: reduce) { #bb-screen .bb-cell.pre-clear { animation: none !important; } }
 .bb-line-score small { display: block; margin-top: 3px; text-align: center; font-size: .5em; font-weight: 800; letter-spacing: -.01em; color: #ffb340; -webkit-text-fill-color: #ffb340; }
-.bb-line-score .bb-cheer { font-size: .66em; color: #ffd05f; -webkit-text-fill-color: #ffd05f; font-weight: 850; }
-.bb-cheer::before, .bb-cheer::after { content: ''; display: inline-block; vertical-align: middle; margin: 0 .28em; width: .68em; height: .85em; background: #ffce4d; clip-path: polygon(50% 0,64% 36%,100% 50%,64% 64%,50% 100%,36% 64%,0 50%,36% 36%); }
-@media (prefers-reduced-motion: no-preference) {
-    body:not(.lite-mode)[data-bb-motion="full"] .bb-cheer { animation: bbCheerIn .42s .13s ease-out both; }
-    body:not(.lite-mode)[data-bb-motion="full"] .bb-cheer::before,
-    body:not(.lite-mode)[data-bb-motion="full"] .bb-cheer::after { animation: bbCheerStar .67s .22s ease-out both; }
+.bb-cheer {
+    position: absolute; inset: 0; z-index: 9; pointer-events: none; display: flex;
+    flex-direction: column; justify-content: center; align-items: center;
+    text-align: center; line-height: 1; white-space: nowrap;
+    font-family: "SF Pro Rounded", "SF Pro Display", -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif;
 }
-@keyframes bbCheerIn { 0% { opacity: 0; transform: translateY(3px) scale(.75); } 50% { opacity: 1; transform: scale(1.08); } 100% { opacity: 1; transform: none; } }
-@keyframes bbCheerStar { 0% { transform: scale(0) rotate(-35deg); } 46% { transform: scale(1.25) rotate(10deg); } 100% { transform: scale(.85); } }
+.bb-cheer strong {
+    position: relative; display: flex; justify-content: center;
+    transform: rotate(-5deg) skewX(-5deg); letter-spacing: -.042em;
+}
+.bb-cheer b {
+    display: block; position: relative; font-weight: 1000;
+    color: #fff6ad; -webkit-text-fill-color: #fff6ad;
+    -webkit-text-stroke: .115em #34204e; paint-order: stroke fill;
+    text-shadow: 0 .052em #ffae21, 0 .11em #34204e, 0 .145em .085em #11082669;
+}
+.bb-cheer i {
+    position: absolute; top: 50%; width: .30em; height: .42em; background: #ffdd55;
+    clip-path: polygon(50% 0,64% 36%,100% 50%,64% 64%,50% 100%,36% 64%,0 50%,36% 36%);
+}
+.bb-cheer i:nth-last-child(3n+1) { background: white; }
+.bb-cheer span {
+    font-size: .64em; font-weight: 900; margin-top: .42em; color: white; -webkit-text-fill-color: white;
+    -webkit-text-stroke: .15em #232042; paint-order: stroke fill; text-shadow: 0 .11em #232042;
+    font-variant-numeric: tabular-nums; letter-spacing: -.03em;
+}
 /* All clear: a big outlined caption over the board and a rainbow rim; the sweep itself is on the canvas. */
 .bb-allclear { position: absolute; left: 50%; top: 50%; z-index: 9; display: flex; flex-direction: column; align-items: center; gap: 6px; width: max-content; max-width: 96%; transform: translate(-50%,-50%); pointer-events: none; text-align: center; line-height: 1; }
 .bb-allclear strong { font-family: "SF Pro Display", -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", Arial, sans-serif; font-size: clamp(30px, 9.5vw, 42px); font-weight: 900; letter-spacing: -.03em; white-space: nowrap; color: #fff; -webkit-text-fill-color: #fff; text-shadow: 0 3px 0 #172235, 2px 0 #172235, -2px 0 #172235, 0 -2px #172235, 0 0 24px rgba(255,255,255,.35); }

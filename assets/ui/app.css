@@ -168,3 +168,17 @@ body.android-opt .ui-mode-sheet::before, body.android-opt .bottom-sheet-overlay:
 
 .screen { visibility:hidden; transition:opacity .25s ease,transform .25s ease,visibility 0s .25s; }
 .screen.active { visibility:visible; transition-delay:0s; }
+
+/* Translated/transparent layers can still drive WebKit at display refresh rate.
+   Leave the slide and sheet transitions alone. The underlay comes back on the
+   first frame of dismissal, including when a slide is reversed midway. */
+@keyframes sparkMenuCovered { to { visibility: hidden; } }
+body:has(> .game-overlay.visible) > :is(#view-games, #bgPattern, #tabBar) {
+    animation: sparkMenuCovered 0s .4s forwards;
+}
+body > :is(.game-overlay, .modal-overlay, .bb-spectator-overlay, .title-reward-overlay):not(.visible) *,
+body > .screen:not(.active) :is(.card-event, .tournament-cta, .live-dot),
+body:has(> .game-overlay.visible) > #view-games :is(.card-event, .tournament-cta),
+html[data-spark-away] body *, html[data-spark-away] body *::before, html[data-spark-away] body *::after {
+    animation-play-state: paused !important;
+}

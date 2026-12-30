@@ -1,7 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" fill="none">
-  <rect x="3" y="3" width="90" height="90" rx="13" fill="#04122c" fill-opacity=".46" stroke="#fff" stroke-opacity=".33" stroke-width="4"/>
-  <g stroke="#c4fffb" stroke-width="4"><path d="M36 29V11m12 18V11m12 18V11M36 67v18m12-18v18m12-18v18M29 36H11m18 12H11m18 12H11m56-24h18M67 48h18M67 60h18" opacity=".78"/>
-  <rect x="26" y="26" width="44" height="44" rx="8" fill="#171d42"/>
-  <path d="M37 52V38h13m10 6v14H47" stroke-linecap="round"/></g>
-  <circle cx="14" cy="14" r="5" fill="#ffdc62"/><circle cx="82" cy="82" r="5" fill="#ffdc62"/>
+  <defs>
+    <linearGradient id="pin" x2="0" y2="1">
+      <stop stop-color="#fffdd5"/><stop offset=".45" stop-color="#ffda54"/><stop offset="1" stop-color="#ff8e15"/>
+    </linearGradient>
+    <linearGradient id="bolt" x2=".28" y2="1">
+      <stop stop-color="white"/><stop offset=".42" stop-color="#fff783"/><stop offset="1" stop-color="#ffac0d"/>
+    </linearGradient>
+    <path id="pins" d="M27 21V10q0-3 3-3h2q3 0 3 3v11m9 0V10q0-3 3-3h2q3 0 3 3v11m9 0V10q0-3 3-3h2q3 0 3 3v11" fill="url(#pin)" stroke="#742561" stroke-opacity=".4" stroke-width="1.5"/>
+  </defs>
+  <rect x="2" y="2" width="92" height="92" rx="14" stroke="#fff" stroke-opacity=".46" stroke-width="4"/>
+  <use href="#pins"/><use href="#pins" transform="rotate(90 48 48)"/><use href="#pins" transform="rotate(180 48 48)"/><use href="#pins" transform="rotate(270 48 48)"/>
+  <rect x="17" y="18" width="62" height="63" rx="14" fill="#260558" fill-opacity=".29" stroke="#340e6d" stroke-width="4"/>
+  <rect x="19" y="18" width="58" height="57" rx="12" stroke="white" stroke-width="3" stroke-opacity=".75"/>
+  <path d="M23 45V31q0-9 10-9h32L51 36z" fill="#fff" opacity=".28"/>
+  <path d="M52 27 31 52h14l-4 18 25-28H52l6-15Z" fill="#501256" stroke="#501256" stroke-linejoin="round" stroke-width="6"/>
+  <path d="M52 25 31 50h14l-4 18 25-28H52l6-15Z" fill="url(#bolt)" stroke="#fffadf" stroke-linejoin="round" stroke-width="2.5"/>
+  <circle cx="12" cy="12" r="4" fill="white"/><circle cx="84" cy="84" r="4" fill="#fff58b"/>
 </svg>

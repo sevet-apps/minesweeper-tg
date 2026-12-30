@@ -55,10 +55,12 @@
                 this.stop();
                 if (immediate || from === to) { update(to); return; }
                 const start = now();
+                let last = from;
                 const tick = time => {
                     const t = Math.max(0, Math.min(1, (time - start) / 420));
-                    update(Math.round(from + (to - from) * (1 - Math.pow(1 - t, 3))));
-                    frame = t < 1 ? schedule(tick) : 0;
+                    const next = Math.round(from + (to - from) * (1 - Math.pow(1 - t, 3)));
+                    if (next !== last) { last = next; update(next); }
+                    frame = next !== to && t < 1 ? schedule(tick) : 0;
                 };
                 frame = schedule(tick);
             },
@@ -71,7 +73,7 @@
     const doc = root.document;
     const textureBase = new URL('./themes/', doc.currentScript?.src || new URL('assets/block-blast/visuals.js', doc.baseURI)).href;
     // Bumped with the textures, so a cached WebView never mixes an old texture with new palettes.
-    const textureQuery = '?v=20261231';
+    const textureQuery = '?v=2026123102';
     const media = root.matchMedia('(prefers-reduced-motion: reduce)');
     const read = (key, fallback) => { try { return localStorage.getItem(key) || fallback; } catch (_) { return fallback; } };
     const write = (key, value) => { try { localStorage.setItem(key, value); } catch (_) {} };
@@ -97,6 +99,7 @@
         const wasMuted = !volume;
         volume = Math.max(0, Math.min(100, Math.round(Number(value) || 0)));
         root.BBSound?.setVolume(volume);
+        if (!volume) root.bbSleepAudio?.();
         if (volume && wasMuted) root.bbInitSounds?.();
         write('bb_volume', String(volume));
     };
@@ -130,7 +133,7 @@
         if (layer) layer.remove();
         if (feedback) feedback.remove();
         clearTimeout(feedbackTimer);
-        doc.querySelectorAll('.bb-line-score').forEach(el => el.remove());
+        clearLabels();
         picker?.close(true);
     };
     api.occlude = cells => renderer.occlude(cells);
@@ -227,32 +230,104 @@
         const y = cells.reduce((n, p) => n + p.r + .5, 0) / cells.length;
         collect(grid.left + 2 + x * step, grid.top + 2 + y * step, color, false);
     };
+    // One centered celebration per board. Its anchor never depends on the last cell.
+    function cheer(grid, width, shout, points) {
+        const node = doc.createElement('div');
+        node.className = 'bb-cheer';
+        node.setAttribute('role', 'status');
+        const title = doc.createElement('strong'), reward = doc.createElement('span');
+        const amount = '+' + formatNumber(points);
+        node.setAttribute('aria-label', shout + ' ' + amount);
+        title.setAttribute('aria-hidden', 'true');
+        reward.setAttribute('aria-hidden', 'true');
+        const chars = Array.from(shout);
+        const size = width * Math.min(.155, 1.08 / chars.length);
+        node.style.fontSize = size + 'px';
+        reward.textContent = amount;
+        node.append(title, reward);
+        const calmNow = api.reduced();
+        for (const [i, ch] of chars.entries()) {
+            const glyph = doc.createElement('b');
+            glyph.textContent = ch === ' ' ? '\u00a0' : ch;
+            title.appendChild(glyph);
+            if (!calmNow) {
+                // A short stagger, then a soft overshoot and a two-step settle.
+                glyph.animate([
+                    { transform: 'translateY(.58em) scale(.5, .28) rotate(9deg)', opacity: 0 },
+                    { transform: 'translateY(-.14em) scale(.97, 1.19) rotate(-2deg)', opacity: 1, offset: .37 },
+                    { transform: 'translateY(.045em) scale(1.09, .90)', opacity: 1, offset: .62 },
+                    { transform: 'translateY(-.024em) scale(.99, 1.04)', opacity: 1, offset: .82 },
+                    { transform: 'none', opacity: 1 },
+                ], { duration: 355, delay: 100 + 16 * i, easing: 'ease-out', fill: 'backwards' });
+            }
+        }
+        grid.appendChild(node);
+        if (!calmNow) {
+            reward.animate([
+                { opacity: 0, transform: 'translateY(.48em) scale(.55)' },
+                { opacity: 1, transform: 'translateY(-.08em) scale(1.12)', offset: .53 },
+                { opacity: 1, transform: 'none' },
+            ], { delay: 230, duration: 280, easing: 'ease-out', fill: 'backwards' });
+            for (const side of [-1, 1]) for (const i of [0, 1, 2]) {
+                const star = doc.createElement('i');
+                star.setAttribute('aria-hidden', 'true');
+                title.appendChild(star);
+                star.style.left = side < 0 ? '0%' : '100%';
+                const x = side * [.18, .38, .08][i], y = [-.67, .04, .62][i];
+                star.animate([
+                    { opacity: 0, transform: 'translate(-50%,-50%) scale(0)' },
+                    { opacity: 1, transform: 'translate(calc(-50% + ' + x + 'em), calc(-50% + ' + y + 'em)) scale(' + (i ? .82 : 1.18) + ') rotate(85deg)', offset: .45 },
+                    { opacity: 0, transform: 'translate(calc(-50% + ' + x*1.35 + 'em), calc(-50% + ' + y*1.35 + 'em)) scale(0) rotate(160deg)' },
+                ], { duration: 520, delay: 220 + 51*i + 31*side, fill: 'both', easing: 'ease-out' });
+            }
+        }
+        motion(node, calmNow ? [{ opacity: 1 }, { opacity: 1, offset: .84 }, { opacity: 0 }] : [
+            { transform: 'translateY(.08em) scale(.97)', easing: 'ease-out' },
+            { transform: 'none', offset: .39 },
+            { opacity: 1, transform: 'translateY(-.03em)', offset: .76 },
+            { opacity: 1, transform: 'scale(1.035)', offset: .83, easing: 'ease-in' },
+            { opacity: 0, transform: 'translateY(-.45em) scale(.82)' },
+        ], { duration: 1140, fill: 'both' });
+    }
+    function clearLabels() {
+        for (const el of doc.querySelectorAll('.bb-line-score, .bb-cheer')) {
+            el.getAnimations().forEach(a => a.cancel());
+            el.remove();
+        }
+    }
     api.lineScore = (points, cells, getCell, combo = 0, triggerColor, lines = 1) => {
         if (!points || !cells || !cells.length || doc.hidden) return;
         const rects = cells.map(p => getCell(p.r, p.c)?.getBoundingClientRect()).filter(Boolean);
         if (!rects.length) return;
+        const grid = doc.getElementById('bbGrid');
+        const bounds = grid.getBoundingClientRect();
         const labels = [...doc.querySelectorAll('.bb-line-score')];
         if (labels.length >= 3) { const oldest = labels[0]; oldest.getAnimations().forEach(a => a.cancel()); oldest.remove(); }
         const el = doc.createElement('div');
         el.className = 'bb-line-score';
         el.textContent = '+' + formatNumber(points);
-        // A single callout travels with the score. The full-board bonus supersedes it.
+        // The large caption stays separate from the point trail.
         const milestone = combo >= 5 && combo % 5 === 0;
         const shout = lines >= 4 ? text('Супер!', 'Super!', '太棒了！') :
             lines === 3 ? text('Три линии!', 'Triple!', '三连消！') :
             lines === 2 ? text('Две линии!', 'Double!', '双连消！') :
             milestone ? text('Браво!', 'Bravo!', '漂亮！') : '';
-        if (shout || combo > 1) {
-            const tag = doc.createElement('small');
-            tag.textContent = shout || text('Комбо', 'Combo', '连击') + ' ×' + formatNumber(combo);
-            if (shout) tag.className = 'bb-cheer';
-            el.appendChild(tag);
-        }
         const x = rects.reduce((n, b) => n + b.left + b.width / 2, 0) / rects.length;
         const y = rects.reduce((n, b) => n + b.top + b.height / 2, 0) / rects.length;
         collect(x, y, triggerColor, true);
+        if (shout) {
+            clearLabels();
+            cheer(grid, bounds.width, shout, points);
+            return;
+        }
+        if (grid.querySelector('.bb-cheer')) clearLabels();
+        if (combo > 1) {
+            const tag = doc.createElement('small');
+            tag.textContent = text('Комбо', 'Combo', '连击') + ' ×' + formatNumber(combo);
+            el.appendChild(tag);
+        }
         el.style.left = Math.max(90, Math.min(innerWidth - 90, x)) + 'px';
-        el.style.top = Math.max(doc.getElementById('bbGrid').getBoundingClientRect().top + 54, y - labels.length * 28) + 'px';
+        el.style.top = Math.max(bounds.top + 54, y - labels.length * 28) + 'px';
         doc.body.appendChild(el);
         const half = Math.min(innerWidth / 2 - 12, el.offsetWidth / 2 + 8);
         el.style.left = Math.max(half, Math.min(innerWidth - half, x)) + 'px';
@@ -288,7 +363,7 @@
         if (!grid) return;
         const calmNow = api.reduced() || doc.hidden;
         // The caption carries this move's reward; the regular line popup would only overlap it.
-        doc.querySelectorAll('.bb-line-score').forEach(el => { el.getAnimations().forEach(a => a.cancel()); el.remove(); });
+        clearLabels();
         feedback = doc.createElement('div');
         feedback.className = 'bb-allclear';
         feedback.setAttribute('role', 'status');
@@ -314,10 +389,11 @@
             ], { duration: 1450, delay: 220, easing: 'ease-out', fill: 'both' });
             // The bonus counts up with the caption's own timeline, so it can never run ahead of the entrance.
             const count = () => {
-                if (!entrance.effect || !feedback?.isConnected) return;
+                if (!entrance.effect || !score.isConnected || entrance.playState === 'idle') return;
                 const k = Math.min(1, Math.max(0, (Number(entrance.currentTime) - 420) / 480));
-                score.textContent = '+' + formatNumber(Math.round(bonus * (1 - Math.pow(1 - k, 3))));
-                if (entrance.playState !== 'finished') requestAnimationFrame(count);
+                const current = '+' + formatNumber(Math.round(bonus * (1 - Math.pow(1 - k, 3))));
+                if (score.textContent !== current) score.textContent = current;
+                if (k < 1 && entrance.playState !== 'finished') requestAnimationFrame(count);
             };
             requestAnimationFrame(count);
         }
@@ -334,7 +410,7 @@
         doc.body.style.setProperty('--bb-material-accent', theme.accent);
         doc.body.style.setProperty('--bb-material-surface', theme.surface);
         doc.body.style.setProperty('--bb-impact', materialGlow[theme.id] || 'currentColor');
-        renderer.prepare(theme);
+        if (persist) renderer.prepare(theme);
         if (persist) { write('bb_material', theme.id); api.onSelect?.(); }
         doc.querySelectorAll('[data-material-choice]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.materialChoice === theme.id)));
         const trigger = doc.getElementById('bbMaterialButton');
@@ -346,7 +422,8 @@
         const saved = read('bb_material', theme.id);
         if (saved !== theme.id || doc.body.dataset.bbMaterial !== theme.id || !doc.body.style.getPropertyValue('--bb-texture')) {
             selectTheme(saved, false);
-        } else renderer.prepare(theme);
+        }
+        renderer.prepare(theme);
         renderer.preload(catalog);
     };
     api.refreshLanguage = () => { selectTheme(theme.id, false); picker?.refresh(); };

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru" data-liquid-glass-available="false">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-//kcPvQISjJ/EZzOhfe2DSFwB3UOQiOOeiYQ6xKa0iw=' 'sha256-ZTaB1lsJRI8cLsVy3L+j9ahq65SGwnDjCveEjnOpAHM=' 'sha256-j4zR/zmaKo5b6HDbR1jVI+rBu/75dGpg5g3f24o2rdQ=' 'sha256-zyps7AiPFfhAmP6xB5QF6NpD6ZmPBasSSXdSbsN0E1g=' https://telegram.org https://cdn.jsdelivr.net https://cdn.socket.io https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' https: data: blob:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' data: https://spark-game-backend.onrender.com wss://spark-game-backend.onrender.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://telegram.org; worker-src 'self' blob:; media-src 'self' blob:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-//kcPvQISjJ/EZzOhfe2DSFwB3UOQiOOeiYQ6xKa0iw=' 'sha256-ZTaB1lsJRI8cLsVy3L+j9ahq65SGwnDjCveEjnOpAHM=' 'sha256-YUKnrJSSX0axmqDHN0+G2yZ89pSZE8TvJfx2wX3i6zo=' 'sha256-MGoUWouJf6o9D0Qic5uWkT34ev4XvAUf4J0Uz9Rc55c=' https://telegram.org https://cdn.jsdelivr.net https://cdn.socket.io https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' https: data: blob:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' data: https://spark-game-backend.onrender.com wss://spark-game-backend.onrender.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://telegram.org; worker-src 'self' blob:; media-src 'self' blob:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="theme-color" content="#ffffff">
@@ -3634,10 +3634,10 @@
         }
 
     </style>
-    <link rel="stylesheet" href="assets/block-blast/visuals.css?v=20261231">
+    <link rel="stylesheet" href="assets/block-blast/visuals.css?v=2026123102">
     <link rel="stylesheet" href="assets/block-blast/picker.css?v=20261231">
     <link rel="stylesheet" href="assets/ui/tokens.css">
-    <link rel="stylesheet" href="assets/ui/app.css?v=2026122103">
+    <link rel="stylesheet" href="assets/ui/app.css?v=2026123102">
     <script src="assets/ui/sheets.js?v=2026122102" defer></script>
     <link rel="stylesheet" href="assets/ui/liquid-glass.css?v=20261004">
     <link rel="stylesheet" href="assets/ui/juicy.css?v=2026110804">
@@ -3649,15 +3649,15 @@
     <script src="assets/ui/toast.js?v=2026110803" defer></script>
     <script src="assets/ui/result.js?v=2026110803" defer></script>
     <script src="assets/ui/share-card.js?v=2026110803" defer></script>
-    <script src="assets/ui/guide.js?v=2026123004" defer></script>
+    <script src="assets/ui/guide.js?v=2026123102" defer></script>
     <script src="assets/ui/liquid-glass.js?v=20261004-paused" defer></script>
     <script src="assets/ui/native-back.js?v=20261001"></script>
     <script src="assets/ui/player-presence.js?v=2026122102"></script>
     <script src="assets/block-blast/hand.js?v=20261025"></script>
-    <script src="assets/block-blast/motion.js?v=20261231"></script>
+    <script src="assets/block-blast/motion.js?v=2026123102"></script>
     <script src="assets/block-blast/picker.js?v=20261231"></script>
-    <script src="assets/block-blast/sound.js?v=20261231"></script>
-    <script src="assets/block-blast/visuals.js?v=20261231"></script>
+    <script src="assets/block-blast/sound.js?v=2026123102"></script>
+    <script src="assets/block-blast/visuals.js?v=2026123102"></script>
 </head>
 <body>
     <div class="app-loader" id="appLoader" aria-hidden="true">
@@ -3672,13 +3672,18 @@
             if (!root || !video) return;
             var removed = false;
             var animationFrame = 0;
+            var videoFrame = typeof video.requestVideoFrameCallback === 'function' && typeof video.cancelVideoFrameCallback === 'function';
+            var firstPicture = false;
             var wipeFinishing = false;
             var endingBlack = false;
             var playbackStarted = false;
             var remove = function () {
                 if (removed) return;
                 removed = true;
-                if (animationFrame) window.cancelAnimationFrame(animationFrame);
+                if (animationFrame) {
+                    if (videoFrame) video.cancelVideoFrameCallback(animationFrame);
+                    else window.cancelAnimationFrame(animationFrame);
+                }
                 try {
                     video.pause();
                     video.querySelectorAll('source').forEach(function (source) { source.remove(); });
@@ -3706,9 +3711,15 @@
                Low Power Mode), reveal the already loaded app instead of
                leaving a blank white screen for the full decoder timeout. */
             window.setTimeout(function () { if (!playbackStarted) remove(); }, 1800);
+            var nextPicture = function () {
+                animationFrame = videoFrame ? video.requestVideoFrameCallback(syncLoaderFrame) : window.requestAnimationFrame(syncLoaderFrame);
+            };
             var syncLoaderFrame = function () {
                 if (removed) return;
-                if (video.currentTime >= 0.30) root.classList.add('video-visible');
+                if (!firstPicture && video.currentTime >= 0.30) {
+                    firstPicture = true;
+                    root.classList.add('video-visible');
+                }
                 if (!wipeFinishing && video.currentTime >= 5.0) {
                     wipeFinishing = true;
                     root.classList.add('wipe-finishing');
@@ -3718,12 +3729,12 @@
                     root.classList.add('ending-black');
                     if (window.setSparkTelegramChrome) window.setSparkTelegramChrome('#000000');
                 }
-                animationFrame = window.requestAnimationFrame(syncLoaderFrame);
+                if (!endingBlack) nextPicture();
             };
             var markPlaying = function () {
                 if (removed || playbackStarted) return;
                 playbackStarted = true;
-                animationFrame = window.requestAnimationFrame(syncLoaderFrame);
+                nextPicture();
             };
             video.addEventListener('playing', markPlaying, { once: true });
             /* Do not seek before play: WebKit can wait forever for `seeked`
@@ -4822,6 +4833,9 @@
 
         <script>
         const tg = window.Telegram.WebApp; 
+        let sparkInactive = tg.isActive === false, sparkPageAway = false;
+        let sparkAway = document.hidden || sparkInactive;
+        document.documentElement.toggleAttribute('data-spark-away', sparkAway);
 
         /** Символы, которые Telegram рисует как пустоту: заполнители хангыля,
             нулевой ширины, соединители, вариационные селекторы, пустой Брайль.
@@ -5041,7 +5055,7 @@
         }
         function bbStartSparks() {
             if (bbSparkTimer) return;
-            if (BBVisuals.reduced() || document.hidden) return;
+            if (BBVisuals.reduced() || sparkAway) return;
             bbSparkBase = bbComputeSparkBase();
             bbSparkTimer = setInterval(() => {
                 if (!bbSparkCells.length) return;
@@ -5055,7 +5069,11 @@
         function bbStopSparks() {
             if (bbSparkTimer) { clearInterval(bbSparkTimer); bbSparkTimer = null; }
             bbSparkCells = [];
-            bbSparkPool.forEach(p => { p.getAnimations().forEach(a => a.cancel()); p.__busy = false; });
+            bbSparkPool.forEach(p => {
+                if (!p.__busy) return;
+                p.getAnimations().forEach(a => a.cancel());
+                p.__busy = false;
+            });
             bbSparkBase = null;
         }
 
@@ -6439,6 +6457,9 @@
         
         function resetBannerInterval() {
             if (bannerInterval) clearInterval(bannerInterval);
+            bannerInterval = null;
+            if (sparkAway || !bannerInView || bannerRealCount < 2 || !document.getElementById('view-games').classList.contains('active') ||
+                document.querySelector('.game-overlay.visible') || document.getElementById('bannerCarousel').style.display === 'none') return;
             bannerInterval = setInterval(() => {
                 slideBannerTo(bannerIndex + 1);
             }, 5000);
@@ -6504,8 +6525,19 @@
                 touchDeltaX = 0;
             }, { passive: true });
             
+            const watch = new MutationObserver(resetBannerInterval);
+            for (const layer of document.querySelectorAll('#view-games, .game-overlay')) {
+                watch.observe(layer, { attributes: true, attributeFilter: ['class'] });
+            }
+            if (window.IntersectionObserver) {
+                new IntersectionObserver(([entry]) => {
+                    bannerInView = entry.isIntersecting;
+                    resetBannerInterval();
+                }).observe(carousel);
+            }
             resetBannerInterval();
         }
+        let bannerInView = true;
         startBannerCarousel();
         
         // === TOURNAMENT STATE (driven by backend) ===
@@ -6611,11 +6643,20 @@
             // Show the carousel container itself only if at least one slide is visible.
             // This prevents the brief flash of the empty banner on initial load.
             const carousel = document.getElementById('bannerCarousel');
-            if (carousel) carousel.style.display = anyVisible ? '' : 'none';
+            if (carousel) {
+                const next = anyVisible ? '' : 'none';
+                if (carousel.style.display !== next) { carousel.style.display = next; resetBannerInterval(); }
+            }
         }
 
-        updateTournamentTimers();
-        setInterval(updateTournamentTimers, 60000); // every minute
+        let tournamentInterval;
+        function syncTournamentTimers() {
+            clearInterval(tournamentInterval);
+            if (sparkAway) return;
+            updateTournamentTimers();
+            tournamentInterval = setInterval(updateTournamentTimers, 60000);
+        }
+        syncTournamentTimers();
         
         function openPrivacyPolicy() {
             document.getElementById('privacyScreen').classList.add('visible');
@@ -6792,7 +6833,7 @@
             stopGamePlaytime(game);
             document.getElementById(game+'-screen').classList.remove('visible'); 
             if(game==='saper') clearInterval(sTimerInt); 
-            if(game==='bb') { try { bbStopSparks(); BBVisuals.cleanup(); } catch(_) {} bbDisplayedScore = bbScore; if (typeof BBVisuals !== 'undefined') BBVisuals.stopCounter(); updateBBScoreUI(); saveBBState();  }
+            if(game==='bb') { try { bbStopSparks(); BBVisuals.cleanup(); bbSleepAudio(); } catch(_) {} bbDisplayedScore = bbScore; if (typeof BBVisuals !== 'undefined') BBVisuals.stopCounter(); updateBBScoreUI(); saveBBState();  }
             if(game==='sudoku') saveSudokuState();
             if(game==='tower') { 
                 twGameOverToken++;
@@ -7012,7 +7053,6 @@
             return `< ${unit(1, 'minute')}`;
         }
         document.addEventListener('visibilitychange', () => {
-            if (document.hidden && document.getElementById('bb-screen').classList.contains('visible')) { bbStopSparks(); bbDisplayedScore = bbScore; updateBBScoreUI(); }
             if (!activePlaytime) return;
             if (document.hidden) flushGamePlaytime(true, true);
         });
@@ -8649,7 +8689,18 @@
         function launchSaper() { document.getElementById('modalSaper').classList.remove('visible'); document.getElementById('saper-screen').classList.add('visible'); beginGamePlaytime('saper'); setSaperMode('dig', document.querySelector('#saperGlider').nextElementSibling, 0); initSaper(); }
         function setSaperMode(m, btn, index) { sMode = m; const glider = document.getElementById('saperGlider'); if(glider) glider.style.transform = `translateX(${index * 100}%)`; const items = btn.parentNode.querySelectorAll('.segment-item'); items.forEach(i => i.classList.remove('active')); btn.classList.add('active'); if(vibrationEnabled) tg.HapticFeedback.selectionChanged(); }
         function initSaper() { sGrid=[]; sOver=false; sFirst=true; sFlags=sMines; sTimer=0; sSessionReady=null; sUsedFlag=false; delete activeSessionTokens['saper_best_' + sCols]; document.getElementById('saperFlags').innerText=sFlags; document.getElementById('saperTimer').innerText='000.000'; clearInterval(sTimerInt); const el=document.getElementById('saperGrid'); el.innerHTML=''; el.style.gridTemplateColumns=`repeat(${sCols}, 38px)`; const w=window.innerWidth-20, rw=sCols*43; el.style.transform=rw>w?`scale(${w/rw})`:`scale(1)`; for(let r=0;r<sRows;r++){const row=[];for(let c=0;c<sCols;c++){const cell=document.createElement('div');cell.className='cell';cell.onclick=()=>onSaperClick(r,c);cell.oncontextmenu=(e)=>{e.preventDefault();onSaperFlag(r,c);};let pt;cell.addEventListener('touchstart',()=>{if(!sOver)pt=setTimeout(()=>{onSaperFlag(r,c);if(vibrationEnabled) tg.HapticFeedback.impactOccurred('medium');},500);});cell.addEventListener('touchend',()=>clearTimeout(pt));el.appendChild(cell);row.push({isMine:false,revealed:false,flagged:false,neighbor:0,el:cell});}sGrid.push(row);} }
-        function onSaperClick(r,c){const cell=sGrid[r][c];if(sOver||cell.revealed)return;if(sMode==='flag'){onSaperFlag(r,c);return;}if(cell.flagged)return;const category='saper_best_' + sCols;if(sFirst){sFirst=false;sSessionReady=startGameSession(category);placeMinesSafe(r,c);sStartTime=Date.now();sTimerInt=setInterval(()=>{const diff=(Date.now()-sStartTime)/1000;sTimer=diff;if(!document.hidden)document.getElementById('saperTimer').innerText=diff.toFixed(3);},32);sSessionReady.then(()=>reportGameMove(category));}else{reportGameMove(category);}if(cell.isMine)loseSaper(cell);else{revealSaper(r,c);checkSaperWin();if(vibrationEnabled) tg.HapticFeedback.selectionChanged();}}
+        function runSaperClock() {
+            clearInterval(sTimerInt);
+            if (sparkAway) return;
+            const display = document.getElementById('saperTimer');
+            const tick = () => {
+                sTimer = (Date.now() - sStartTime) / 1000;
+                display.textContent = sTimer.toFixed(3);
+            };
+            tick();
+            sTimerInt = setInterval(tick, 32);
+        }
+        function onSaperClick(r,c){const cell=sGrid[r][c];if(sOver||cell.revealed)return;if(sMode==='flag'){onSaperFlag(r,c);return;}if(cell.flagged)return;const category='saper_best_' + sCols;if(sFirst){sFirst=false;sSessionReady=startGameSession(category);placeMinesSafe(r,c);sStartTime=Date.now();runSaperClock();sSessionReady.then(()=>reportGameMove(category));}else{reportGameMove(category);}if(cell.isMine)loseSaper(cell);else{revealSaper(r,c);checkSaperWin();if(vibrationEnabled) tg.HapticFeedback.selectionChanged();}}
         function onSaperFlag(r,c){const cell=sGrid[r][c];if(sOver||cell.revealed)return;if(!cell.flagged&&sFlags>0){cell.flagged=true;sUsedFlag=true;cell.el.innerHTML=ICON_FLAG;sFlags--;}else if(cell.flagged){cell.flagged=false;cell.el.innerHTML='';sFlags++;}document.getElementById('saperFlags').innerText=sFlags;}
         function placeMinesSafe(exR,exC){let placed=0;while(placed<sMines){let rr=Math.floor(Math.random()*sRows),cc=Math.floor(Math.random()*sCols);if(Math.abs(rr-exR)<=1&&Math.abs(cc-exC)<=1)continue;if(!sGrid[rr][cc].isMine){sGrid[rr][cc].isMine=true;placed++;}}for(let r=0;r<sRows;r++)for(let c=0;c<sCols;c++){if(sGrid[r][c].isMine)continue;let cnt=0;for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)if(r+i>=0&&r+i<sRows&&c+j>=0&&c+j<sCols&&sGrid[r+i][c+j].isMine)cnt++;sGrid[r][c].neighbor=cnt;}}
         function revealSaper(r,c){const cell=sGrid[r][c];if(cell.revealed||cell.flagged)return;cell.revealed=true;cell.el.classList.add('revealed');if(cell.neighbor>0){cell.el.innerText=cell.neighbor;cell.el.classList.add('c-'+cell.neighbor);}else{for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)if(r+i>=0&&r+i<sRows&&c+j>=0&&c+j<sCols)revealSaper(r+i,c+j);}}
@@ -9840,6 +9891,12 @@
             clear:  "data:audio/mp3;base64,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lJoEDw0DqUqEP+Zw4FEAoawi8VSthkbITwX/+1DE8gEL9Q82bWGroVuiJ+mGnmWVVMBFN9Hh4WItIhyLSaBkDUVx4YipU7Lgq5bE7MVh6HIIfiu48UVXV+0tCXATsyZwnZlmrVblaice3TyJlc310ozhEsZqGstflr/ge32nt4Ren/damppVTZQ1LtfznP/9y+vlP4AnhIsDfGpJiRtpkoyFEAD2Q58uy4qlTDeazVhk+IUaR1Rk7AVzSJFGZ6UUuJtDkcmLkij/5YkdQUBoGg6JTwuGi2DQNA1qDob5I8t31/+RTEFNRTMu//tgxPQADKUPNG1hp+n8oieqsSAFMTAwqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqBJAHlTPZ9YCJVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVV//tgxPmAFqUHP7mskEEfjWQ3nmAAVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//sQxNsDwSQBHKAAACAAADSAAAAEVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/+xDE1gPAAAGkAAAAIAAANIAAAARVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/7EMTWA8AAAaQAAAAgAAA0gAAABFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV",
         };
         const bbSoundBuffers = {};
+        const bbFallbackVoices = new Set();
+        function bbSleepAudio() {
+            for (const src of bbFallbackVoices) { try { src.stop(); } catch (_) {} }
+            bbFallbackVoices.clear();
+            if (bbAudioCtx?.state === 'running') bbAudioCtx.suspend?.()?.catch(() => {});
+        }
         function getBBAudioCtx() {
             if (!bbAudioCtx) bbAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
             if (bbAudioCtx.state === 'suspended' || bbAudioCtx.state === 'interrupted') bbAudioCtx.resume()?.catch(() => {});
@@ -9848,7 +9905,7 @@
         // Keep the embedded samples ready as a fallback on a slow or offline first launch.
         const bbDecoding = new Set();
         async function bbInitSounds() {
-            if (!BBVisuals.volume() || !(window.AudioContext || window.webkitAudioContext)) return;
+            if (sparkAway || !BBVisuals.volume() || !(window.AudioContext || window.webkitAudioContext)) return;
             let ctx;
             try { ctx = getBBAudioCtx(); } catch (_) { return; }
             window.BBSound?.prepare(ctx);
@@ -9865,7 +9922,7 @@
         }
         function bbPlaySample(key, volume, info) {
             try {
-                if (BBVisuals.volume() === 0) return;
+                if (sparkAway || BBVisuals.volume() === 0) return;
                 const ctx = getBBAudioCtx();
                 if (globalThis.BBSound?.play(ctx, BBVisuals.volume(), key, BBVisuals.theme().id, info)) return;
                 if (key === 'select') key = 'pickup';
@@ -9877,6 +9934,8 @@
                 g.gain.value = (volume == null ? 1 : volume) * BBVisuals.volume() / 100;
                 src.connect(g); g.connect(ctx.destination);
                 src.start(0, key === 'clear' ? .05 : .06);
+                bbFallbackVoices.add(src);
+                src.onended = () => { bbFallbackVoices.delete(src); src.disconnect(); g.disconnect(); };
             } catch (e) {}
         }
         function bbPlayPickup() { bbPlaySample('pickup', 0.9); }
@@ -10100,71 +10159,66 @@
         }
         function moveGhost(x, y) { const lift = isDesktop() ? 0 : DRAG_LIFT_Y; const ghostX = x - touchOffsetX; const ghostY = y - touchOffsetY - lift; if(dragGhost) { dragGhost.style.transform = `translate3d(${ghostX}px, ${ghostY}px, 0)`; } }
         
-        function checkPlacement(r, c) { 
-            // Get current drag color
-            const hex = COLOR_MAP[dragData.color] || '#007aff';
-            
-            // Collect cells that will be highlighted
-            let cellsToHighlight = new Set();
-            
-            if(canPlace(dragData.matrix, r, c)) {
+        function checkPlacement(r, c) {
+            // A legal board has no completed lines. Only lines through the held
+            // shape can become full. Remember the previous footprint for cleanup.
+            const shadow = new Set(), lit = new Set();
+            const { matrix, color } = dragData;
+            if (canPlace(matrix, r, c)) {
                 if (!dragData.validPos || dragData.validPos.r !== r || dragData.validPos.c !== c) bbHaptic('select');
-                dragData.validPos = { r: r, c: c };
-                let tempGrid = bbGrid.map(row => [...row]); let rowsToClear = [], colsToClear = [];
-                for(let i=0; i<dragData.matrix.length; i++) { for(let j=0; j<dragData.matrix[0].length; j++) { if(dragData.matrix[i][j] === 1) tempGrid[r+i][c+j] = 1; } }
-                for(let rr=0; rr<BB_ROWS; rr++) if(tempGrid[rr].every(val => val !== 0)) rowsToClear.push(rr);
-                for(let cc=0; cc<BB_COLS; cc++) { let full = true; for(let rr=0; rr<BB_ROWS; rr++) if(tempGrid[rr][cc] === 0) full = false; if(full) colsToClear.push(cc); }
-                
-                // Collect all cells that need highlighting
-                rowsToClear.forEach(rr => { for(let cc=0; cc<BB_COLS; cc++) cellsToHighlight.add(`${rr}-${cc}`); });
-                colsToClear.forEach(cc => { for(let rr=0; rr<BB_ROWS; rr++) cellsToHighlight.add(`${rr}-${cc}`); });
-            } else { dragData.validPos = null; }
-            
-            // Build set of cells that need shadow (piece placement preview)
-            let shadowCells = new Set();
-            if(dragData.validPos) {
-                for(let i=0; i<dragData.matrix.length; i++) { for(let j=0; j<dragData.matrix[0].length; j++) { if(dragData.matrix[i][j] === 1) shadowCells.add(`${r+i}-${c+j}`); } }
-            }
-            
-            // Быстрый проход по кэшу вместо querySelectorAll
-            const bgStyle = BBVisuals.gradient?.(dragData.color) || GRADIENT_MAP[dragData.color] || hexToRgba(hex, 1);
-            const bsStyle = `inset 0 2px 0 rgba(255,255,255,0.25), inset 0 -2px 0 rgba(0,0,0,0.15)`;
-            const glowCol = bbGlowColor(dragData.color);
-            const sparkHex = BBVisuals.previewGlow(COLOR_MAP[dragData.color] || '#ffffff');
-            let anyPreClear = false;
-            const glowingNow = [];
-            for(let rr=0; rr<BB_ROWS; rr++) { for(let cc=0; cc<BB_COLS; cc++) {
-                const cell = bbCellCache[rr] && bbCellCache[rr][cc];
-                if(!cell) continue;
-                const key = `${rr}-${cc}`;
-                const needsShadow = shadowCells.has(key);
-                const needsHighlight = cellsToHighlight.has(key);
-                const hasShadow = cell.classList.contains('bb-shadow');
-                const hasPreClear = cell.classList.contains('pre-clear');
-                
-                if(needsShadow && !hasShadow) {
-                    cell.classList.add('bb-shadow', dragData.color);
-                    const sc = bbShadowColor(dragData.color);
-                    cell.style.setProperty('--bb-shadow-col', sc.fill);
-                    cell.style.setProperty('--bb-shadow-edge', sc.edge);
-                } else if(!needsShadow && hasShadow) {
-                    cell.classList.remove('bb-shadow', 'bb-c-1','bb-c-2','bb-c-3','bb-c-4','bb-c-5','bb-c-6','bb-c-7');
+                dragData.validPos = { r, c };
+                const rows = new Set(), cols = new Set();
+                matrix.forEach((row, i) => row.forEach((value, j) => {
+                    if (!value) return;
+                    rows.add(r + i); cols.add(c + j);
+                    shadow.add((r + i) * BB_COLS + c + j);
+                }));
+                for (const rr of rows) {
+                    const base = rr * BB_COLS;
+                    if (bbGrid[rr].every((v, j) => v || shadow.has(base + j))) {
+                        for (let j = 0; j < BB_COLS; j++) lit.add(base + j);
+                    }
+                }
+                for (const cc of cols) {
+                    if (bbGrid.every((row, i) => row[cc] || shadow.has(i * BB_COLS + cc))) {
+                        for (let i = 0; i < BB_ROWS; i++) lit.add(i * BB_COLS + cc);
+                    }
+                }
+            } else dragData.validPos = null;
+
+            const next = new Set([...shadow, ...lit]);
+            const touched = dragData.previewCells || new Set();
+            for (const key of next) touched.add(key);
+            dragData.previewCells = next;
+            const glowing = [];
+            for (const key of touched) {
+                const rr = Math.floor(key / BB_COLS), cc = key % BB_COLS;
+                const cell = bbCellCache[rr]?.[cc];
+                if (!cell) continue;
+                if (shadow.has(key)) {
+                    if (!cell.classList.contains('bb-shadow')) {
+                        const sc = bbShadowColor(color);
+                        cell.classList.add('bb-shadow', color);
+                        cell.style.setProperty('--bb-shadow-col', sc.fill);
+                        cell.style.setProperty('--bb-shadow-edge', sc.edge);
+                    }
+                } else if (cell.classList.contains('bb-shadow')) {
+                    cell.classList.remove('bb-shadow', color);
                     cell.style.removeProperty('--bb-shadow-col');
                     cell.style.removeProperty('--bb-shadow-edge');
                 }
-                
-                if(needsHighlight) {
-                    if(!hasPreClear) {
+                if (lit.has(key)) {
+                    if (!cell.classList.contains('pre-clear')) {
                         BBVisuals.preparePreClear(cell, rr, cc);
                         cell.classList.add('pre-clear');
+                        const glow = bbGlowColor(color);
+                        cell.style.transition = 'none';
+                        cell.style.background = BBVisuals.gradient?.(color) || GRADIENT_MAP[color] || COLOR_MAP[color];
+                        cell.style.setProperty('--pc-glow', glow.main);
+                        cell.style.setProperty('--pc-glow-soft', glow.soft);
                     }
-                    cell.style.transition = 'none';
-                    cell.style.background = bgStyle;
-                    cell.style.setProperty('--pc-glow', glowCol.main);
-                    cell.style.setProperty('--pc-glow-soft', glowCol.soft);
-                    anyPreClear = true;
-                    glowingNow.push({ r: rr, c: cc, colorHex: sparkHex });
-                } else if(hasPreClear) {
+                    glowing.push({ r: rr, c: cc, colorHex: BBVisuals.previewGlow(COLOR_MAP[color] || '#ffffff') });
+                } else if (cell.classList.contains('pre-clear')) {
                     cell.classList.remove('pre-clear');
                     cell.style.transition = '';
                     cell.style.background = '';
@@ -10172,10 +10226,11 @@
                     cell.style.removeProperty('--pc-glow');
                     cell.style.removeProperty('--pc-glow-soft');
                 }
-            } }
-            // Update spark emitters to the currently glowing cells
-            bbSparkCells = glowingNow;
-            if (anyPreClear) bbStartSparks(); else bbStopSparks();
+            }
+            if (glowing.length) {
+                bbSparkCells = glowing;
+                bbStartSparks();
+            } else if (bbSparkTimer || bbSparkCells.length) bbStopSparks();
         }
         function highlightPreClear(r, c, colorClass) { 
             const cell = getCellFast(r, c); 
@@ -10286,7 +10341,8 @@
         }
         function updateBBScoreUI() {
             const el = document.getElementById('bbScore');
-            el.innerText = BBVisuals.formatNumber(bbDisplayedScore);
+            const next = BBVisuals.formatNumber(bbDisplayedScore);
+            if (el.textContent !== next) el.textContent = next;
             el.classList.toggle('active-combo', bbCombo > 0);
             BBVisuals.combo(bbCombo, false);
             updateComboBar();
@@ -10702,7 +10758,7 @@
         function initTower() {
             twCanvas = document.getElementById('towerCanvas');
             twCtx = twCanvas.getContext('2d');
-            twResizeCanvas();
+            twResizeCanvas(false);
             
             twBestScore = parseInt(localStorage.getItem('tower_best') || 0);
             twBestCombo = parseInt(localStorage.getItem('tower_combo') || 0);
@@ -10730,12 +10786,15 @@
             twLoop(performance.now());
         }
         
-        function twResizeCanvas() {
-            if(!twCanvas) return;
+        function twResizeCanvas(redraw = true) {
+            if (!twCanvas || !document.getElementById('tower-screen').classList.contains('visible')) return;
             const dpr = Math.min(window.devicePixelRatio || 1, 2);
-            twCanvas.width = Math.ceil(window.innerWidth * dpr);
-            twCanvas.height = Math.ceil(window.innerHeight * dpr);
+            const w = Math.ceil(window.innerWidth * dpr), h = Math.ceil(window.innerHeight * dpr);
+            if (twCanvas.width === w && twCanvas.height === h) return;
+            twCanvas.width = w;
+            twCanvas.height = h;
             twCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            if (redraw && !twAnimationFrameId && !sparkAway) twLoop(performance.now(), true);
         }
 
         function twResetGame() {
@@ -11155,20 +11214,18 @@
             closeGame('tower');
         }
 
-        function twLoop(currentTime) {
-            if(!document.getElementById('tower-screen').classList.contains('visible')) {
+        function twLoop(currentTime, redraw = false) {
+            if (sparkAway || !document.getElementById('tower-screen').classList.contains('visible')) {
                 twAnimationFrameId = null;
                 twLastFrameTime = 0;
                 return;
             }
-            if(twState === 'gameover' && twDebris.length === 0 && twPerfectMatchAlpha <= 0 &&
-               twPerfectWaves.length === 0 && !twCameraTween && !twGameOverRevealPending) {
-                twAnimationFrameId = null;
-                twLastFrameTime = 0;
-                return;
-            }
-            
-            twAnimationFrameId = requestAnimationFrame(twLoop);
+            // The start hint pulses in CSS. The game-over hold is a timer.
+            // Neither needs another canvas frame once the scene has settled.
+            const moving = twState === 'playing' || twDebris.length || twPerfectMatchAlpha > 0 ||
+                twPerfectWaves.length || twCameraTween;
+            twAnimationFrameId = moving ? requestAnimationFrame(twLoop) : null;
+            if (!moving && !redraw && twState === 'gameover') { twLastFrameTime = 0; return; }
             
             // Вычисляем delta time
             if (!twLastFrameTime) twLastFrameTime = currentTime;
@@ -11196,11 +11253,18 @@
             twDebris.forEach(d => { if (d.isBehind) twDrawDebris(d, cx, cy); });
             twDrawPerfectWaves(cx, cy, currentTime, 'rear');
 
-            // Draw stacked blocks
+            // The camera zooms out on loss. Cull in pre-zoom coordinates, with
+            // an extra stroke margin, and always keep a highlighted top face.
+            const halfHeight = window.innerHeight / 2;
+            const range = (halfHeight + 3) / twCameraScale;
             twBlocks.forEach((b, i) => {
                 const stackY = i * TW_BLOCK_HEIGHT; 
                 let highlight = (i === twBlocks.length - 1 && twPerfectMatchAlpha > 0);
                 const rendered = twGetRenderedBlockGeometry(b, currentTime);
+                const y = cy + (rendered.x + rendered.z) / 2 - stackY + twCameraY;
+                const extent = (rendered.w + rendered.d) / 4;
+                if (!highlight && (y + extent < halfHeight - range ||
+                    y - TW_BLOCK_HEIGHT - extent > halfHeight + range)) return;
                 twDrawIsoBlock(cx, cy, rendered.x, rendered.z, rendered.w, rendered.d,
                     stackY, b.color, highlight);
             });
@@ -11216,6 +11280,44 @@
             twDebris.forEach(d => { if (!d.isBehind) twDrawDebris(d, cx, cy); });
             twCtx.restore();
         }
+
+        // A minimized Telegram Mini App can still be a visible WebView.
+        // Gate only rendering and local UI timers. Match clocks, game sessions
+        // and scoring keep their own authoritative timestamps.
+        function syncSparkActivity() {
+            const away = document.hidden || sparkInactive || sparkPageAway;
+            if (away === sparkAway) return;
+            sparkAway = away;
+            document.documentElement.toggleAttribute('data-spark-away', away);
+            document.dispatchEvent(new Event('spark:activity'));
+            resetBannerInterval();
+            syncTournamentTimers();
+            if (away) {
+                if (twAnimationFrameId) cancelAnimationFrame(twAnimationFrameId);
+                twAnimationFrameId = null;
+                twLastFrameTime = 0;
+                clearInterval(sTimerInt);
+                if (dragData) onTouchEnd({ type: 'touchcancel' });
+                if (document.getElementById('bb-screen').classList.contains('visible')) {
+                    bbStopSparks();
+                    BBVisuals.cleanup();
+                    bbDisplayedScore = bbScore;
+                    updateBBScoreUI();
+                }
+                bbSleepAudio();
+            } else {
+                if (document.getElementById('tower-screen').classList.contains('visible')) {
+                    twResizeCanvas(false);
+                    twLoop(performance.now(), true);
+                }
+                if (!sFirst && !sOver && document.getElementById('saper-screen').classList.contains('visible')) runSaperClock();
+            }
+        }
+        document.addEventListener('visibilitychange', syncSparkActivity);
+        window.addEventListener('pagehide', () => { sparkPageAway = true; syncSparkActivity(); });
+        window.addEventListener('pageshow', () => { sparkPageAway = false; syncSparkActivity(); });
+        tg.onEvent?.('deactivated', () => { sparkInactive = true; syncSparkActivity(); });
+        tg.onEvent?.('activated', () => { sparkInactive = false; syncSparkActivity(); });
 
         function twDrawPerfectWaves(cx, cy, currentTime, pass = 'front') {
             const duration = 560;

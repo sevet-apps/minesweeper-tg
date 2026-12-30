@@ -1,4 +1,4 @@
-/* Local, original sound effects. One decode per game page, with no fetch in the move loop.
+/* Local mix of supplied editing sounds and Kenney's CC0 effects. One decode, no move-time fetch.
    Slots are baked by scripts/build-block-sounds.py. Times below are Web Audio seconds. */
 (function (root) {
     'use strict';
@@ -24,11 +24,11 @@
         if (action === 'select') return [[surface, .58, rate, 0]];
         if (action !== 'clear') return [];
         const crack = slots[slots.indexOf(surface) + 1];
-        const rise = 1 + .038 * Math.min(9, Math.max(0, combo - 1));
+        const rise = 1 + .022 * Math.min(9, Math.max(0, combo - 1));
         const count = Math.min(3, lines);
         const cues = [
             [surface, .67, rate * .95, 0],
-            ['rush', .24 + .035 * count, .96 + count * .045, .025],
+            ['rush', .16 + .025 * count, .96 + count * .045, .025],
             [crack, .65, rate * Math.sqrt(rise), impact / 1000],
         ];
         if (count > 1) cues.push([crack, .32, rate * .82, impact / 1000 + .09]);
@@ -40,7 +40,7 @@
     const voices = new Set();
     function prepare(ctx) {
         if (loading || !url) return loading;
-        loading = root.fetch(new URL('touch.mp3?v=20261231', url))
+        loading = root.fetch(new URL('touch.mp3?v=2026123102', url))
             .then(r => { if (!r.ok) throw Error('sound'); return r.arrayBuffer(); })
             .then(bytes => ctx.decodeAudioData(bytes))
             .then(decoded => {

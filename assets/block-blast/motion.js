@@ -65,7 +65,11 @@
             ['#ff9182','#ff404b','#ca1636'], ['#ffcc6a','#fc9016','#db5608'], ['#ffed76','#ffc307','#cd8300'],
             ['#a4fe93','#19d47e','#0f966a'], ['#77e4ff','#1195ff','#0c52d8'], ['#b8afff','#6c42ff','#431eba'], ['#ffabe9','#f441b9','#b41076'],
         ],
-        pixel: vivid, chip: vivid,
+        pixel: vivid,
+        chip: [
+            ['#ff8b93','#ff1952','#b30755'], ['#ffcc6d','#ff7500','#c63b04'], ['#fff97a','#ffca06','#ee7405'],
+            ['#84ffc6','#04e779','#00988c'], ['#68faff','#00afff','#2450f5'], ['#a09aff','#6641ff','#4621df'], ['#ff90fe','#f123ec','#9911e0'],
+        ],
         denim: [
             ['#ff9191','#e63f54','#9a132f'], ['#ffcc64','#ff871c','#b65417'], ['#ffe87e','#ffc31c','#b67b05'],
             ['#80e5ad','#23bc74','#00603b'], ['#72bfff','#2480dc','#113c87'], ['#9597e6','#5057d7','#1f2276'], ['#ee9dff','#b44ce0','#6c1a8b'],
@@ -380,6 +384,11 @@
                 } else {
                     poly(a, [[7, 11], [26, 8], [34, 17], [25, 33], [10, 29]], bank.theme.id === 'lava' ? '#ffc03b' : pal[i % 3]);
                 }
+            } else if (bank.theme.id === 'chip' && i % 3 === 0) {
+                a.beginPath(); a.moveTo(23, 1); a.lineTo(5, 23); a.lineTo(17, 23);
+                a.lineTo(13, 39); a.lineTo(35, 15); a.lineTo(22, 15); a.closePath();
+                a.lineJoin = 'round'; a.strokeStyle = '#53207a'; a.lineWidth = 3; a.stroke();
+                a.fillStyle = '#ffef63'; a.fill();
             } else if (effect === 'retro') {
                 a.fillStyle = i >= 10 ? '#eaffff' : pal[i % 3]; a.fillRect(5, 5, 30, 30);
                 a.fillStyle = '#ffffffad'; a.fillRect(5, 5, 30, 5);
@@ -728,8 +737,10 @@
             const lines = sweep ? [] : [
                 ...rows.map(r => axis(false, r)), ...cols.map(c => axis(true, c)),
             ];
-            const end = Math.max(bands.length ? spec.life : 0, ...cells.map(c => c.delay + spec.pop + GLOW), ...particles.map(p => p.start + p.life));
-            bursts.push({ start, duration: end + 16, bank, spec, sweep, cells, particles, bands, lines, color: snapshots[0].color, excluded: new Set() });
+            const cellsEnd = Math.max(...cells.map(c => c.delay + spec.pop + GLOW));
+            const end = Math.max(bands.length ? spec.life : 0, cellsEnd, ...particles.map(p => p.start + p.life));
+            bursts.push({ start, duration: end + 16, cellsEnd, bank, spec, sweep, cells, particles, bands, lines,
+                glows: [], color: snapshots[0].color, excluded: new Set() });
             // The release frame already shows the lit line, so there is never an empty board frame.
             render(start);
             if (!frame) { previous = start; frame = schedule(tick); }
@@ -778,7 +789,6 @@
         }
         function drawParticle(b, p, t) {
             const s = (t - p.start) / 1000, life = p.life / 1000;
-            if (s < 0 || s > life) return;
             const u = s / life;
             let x, y, rot = p.rot + p.spin * s, w = p.w, h = p.h, alpha = 1 - Math.pow(clamp((u - .62) / .38), 1.6);
             if (p.kind === 'float' || p.kind === 'petal' || p.kind === 'bubble') {
@@ -923,17 +933,25 @@
             ctx.clearRect(0, 0, geometry + PAD * 2, geometry + PAD * 2);
             bursts = bursts.filter(b => time - b.start < b.duration);
             for (const b of bursts) {
-                const t = time - b.start, glows = [];
+                const t = time - b.start, glows = b.glows;
+                glows.length = 0;
+                // Retain original draw order within each blend mode. Rebuild only
+                // if a concurrent clear has reassigned part of this burst's budget.
+                if (b.list !== b.particles) {
+                    b.list = b.particles;
+                    b.opaque = b.list.filter(p => !p.add);
+                    b.lights = b.list.filter(p => p.add);
+                }
                 ctx.setTransform(scale, 0, 0, scale, 0, 0);
                 if (b.bands.length) paint(b, t);
-                else for (const cell of b.cells) {
+                else if (t < b.cellsEnd) for (const cell of b.cells) {
                     if (b.excluded.has(cell.r * 8 + cell.c)) continue;
-                    cellFrame(b, cell, t);
                     const since = t - cell.delay - b.spec.pop;
-                    if (since >= 0 && since < GLOW) glows.push([cell, since / GLOW]);
+                    if (since < 0) cellFrame(b, cell, t);
+                    else if (since < GLOW) glows.push(cell);
                 }
                 wave(b, t);
-                for (const p of b.particles) if (!p.add && !(b.excluded.has(p.cell.r * 8 + p.cell.c) && t < p.start)) drawParticle(b, p, t);
+                for (const p of b.opaque) if (t >= p.start && t <= p.start + p.life) drawParticle(b, p, t);
                 ctx.setTransform(scale, 0, 0, scale, 0, 0);
                 ctx.globalCompositeOperation = 'lighter';
                 // A soft light streak along each line at impact, then a glow where every cell burst.
@@ -946,12 +964,13 @@
                         ctx.drawImage(b.bank.atlas, slotX(14), b.color * SIZE, FRAG, FRAG, PAD + along.x, PAD + along.y, along.w, along.h);
                     }
                 }
-                for (const [cell, u] of glows) {
+                for (const cell of glows) {
+                    const u = (t - cell.delay - b.spec.pop) / GLOW;
                     const size = cell.w * (1.25 + .7 * u);
                     ctx.globalAlpha = b.spec.glow * .78 * Math.pow(1 - u, 2);
                     ctx.drawImage(b.bank.atlas, slotX(14), cell.color * SIZE, FRAG, FRAG, PAD + cell.x + (cell.w - size) / 2, PAD + cell.y + (cell.w - size) / 2, size, size);
                 }
-                for (const p of b.particles) if (p.add && !(b.excluded.has(p.cell.r * 8 + p.cell.c) && t < p.start)) drawParticle(b, p, t);
+                for (const p of b.lights) if (t >= p.start && t <= p.start + p.life) drawParticle(b, p, t);
                 ctx.setTransform(scale, 0, 0, scale, 0, 0);
                 ctx.globalCompositeOperation = 'source-over';
             }
@@ -961,8 +980,10 @@
                 const w = bursts[0].cells[0].w;
                 occupied.forEach(key => ctx.clearRect(PAD + 4 + key % 8 * (w + 4), PAD + 4 + Math.floor(key / 8) * (w + 4), w, w));
             }
-            canvas.dataset.particles = String(bursts.reduce((n, b) => n + b.particles.length, 0));
-            canvas.dataset.bursts = String(bursts.length);
+            const particles = String(bursts.reduce((n, b) => n + b.particles.length, 0));
+            const count = String(bursts.length);
+            if (canvas.dataset.particles !== particles) canvas.dataset.particles = particles;
+            if (canvas.dataset.bursts !== count) canvas.dataset.bursts = count;
         }
         function tick(time) {
             frame = 0;

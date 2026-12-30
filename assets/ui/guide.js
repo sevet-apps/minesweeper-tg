@@ -110,7 +110,7 @@
             updateClock?.(time);
         }
         function play() {
-            if (calm() || playing || document.hidden) return;
+            if (calm() || playing || document.hidden || document.documentElement?.hasAttribute('data-spark-away')) return;
             playing = true;
             for (const track of tracks) track.play();
             clockTick();
@@ -1099,7 +1099,7 @@
         }
         const visibility = () => {
             const scene = scenes.get(index);
-            if (document.hidden) scene?.pause();
+            if (document.hidden || document.documentElement?.hasAttribute('data-spark-away')) scene?.pause();
             else scene?.play();
         };
         const motionChanged = () => go(index, true);
@@ -1112,6 +1112,7 @@
             window.removeEventListener('resize', updateScale);
             window.removeEventListener('keydown', keydown, true);
             document.removeEventListener('visibilitychange', visibility);
+            document.removeEventListener('spark:activity', visibility);
             reduce?.removeEventListener?.('change', motionChanged);
             modal.inert = wasInert;
         } };
@@ -1129,6 +1130,7 @@
         };
         window.addEventListener('keydown', keydown, true);
         document.addEventListener('visibilitychange', visibility);
+        document.addEventListener('spark:activity', visibility);
         reduce?.addEventListener?.('change', motionChanged);
         modal.inert = true;
         document.body.appendChild(root);
