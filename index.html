@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru" data-liquid-glass-available="false">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-/nnSCajHjQ+Nae+taRWbPEDS7Go1kjE3iiBaBnYFRDU=' 'sha256-a6g3mufSXkIZ4NMLitMXMQA0GjWiOXmXfcNFGwYGTeg=' 'sha256-ZTaB1lsJRI8cLsVy3L+j9ahq65SGwnDjCveEjnOpAHM=' 'sha256-g+TNt8H7UiIASyKx8V5Mq+uc3DrldSuObtaZhHUZ1Vs=' 'sha256-wRxM0ROxGXeU+xMAAzIO/uHCCfVsEVyseFAW+NKyE7k=' https://telegram.org https://cdn.jsdelivr.net https://cdn.socket.io https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' https: data: blob:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' data: https://spark-game-backend.onrender.com wss://spark-game-backend.onrender.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://telegram.org; worker-src 'self' blob:; media-src 'self' blob:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-/nnSCajHjQ+Nae+taRWbPEDS7Go1kjE3iiBaBnYFRDU=' 'sha256-a6g3mufSXkIZ4NMLitMXMQA0GjWiOXmXfcNFGwYGTeg=' 'sha256-ZTaB1lsJRI8cLsVy3L+j9ahq65SGwnDjCveEjnOpAHM=' 'sha256-1cmlvE8TEWEGnu68a/Au7hXiz/hsAhoqWka+2Sm67qs=' 'sha256-wRxM0ROxGXeU+xMAAzIO/uHCCfVsEVyseFAW+NKyE7k=' https://telegram.org https://cdn.jsdelivr.net https://cdn.socket.io https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' https: data: blob:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' data: https://spark-game-backend.onrender.com wss://spark-game-backend.onrender.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://telegram.org; worker-src 'self' blob:; media-src 'self' blob:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="theme-color" content="#ffffff">
@@ -3716,6 +3716,7 @@
             if (reduced && reduced.addEventListener) reduced.addEventListener('change', skip);
 
             const stage = document.getElementById('sparkStage');
+            const lightInk = document.documentElement.dataset.theme === 'dark';
             const face = document.querySelector('#sparkCharacter path');
             const actor = face.parentNode;
             const letters = Array.from(document.getElementById('sparkWord').children);
@@ -3749,16 +3750,35 @@
                 open.push(x, y);
                 if (i < 4) open.push(x - handle * s, y + handle * c);
             }
-            let previousEye;
-            function setEye(t) {
-                if (previousEye === t) return;
-                previousEye = t;
+            // Same G01 eyelid, subdivided to match the D-pad's curves and rounded corners.
+            const padLid = 'M38 41.34C39.09 41.34 40.17 41.57 41.2 42.04L41.96 42.44Q42.9 42.98 43.74 43.81L44.39 44.51C45.24 45.51 45.97 46.74 46.55 48.2C48.05 52.15 42.87 54.5 40.97 50.97L40.62 50.31Q40.09 49.32 39.42 48.74L39.07 48.47C38.65 48.2 38.25 48.07 37.85 48.07C37.45 48.07 37.05 48.2 36.63 48.47L36.28 48.74Q35.61 49.32 35.08 50.31L34.73 50.97C32.83 54.5 27.6 52.15 29.15 48.2C29.79 46.74 30.58 45.51 31.47 44.51L32.15 43.81Q33.03 42.98 33.99 42.44L34.77 42.04C35.82 41.57 36.91 41.34 38 41.34Z';
+            const pad = base.slice(shell.length);
+            const padOpen = pad.match(coords).map(Number);
+            const padClosed = padLid.match(coords).map(Number);
+            function interpolate(path, from, to, t) {
+                if (t === 1) return path;
                 let i = 0;
-                const curve = t === 1 ? wink : wink.replace(coords, () => {
+                return path.replace(coords, () => {
                     const j = i++;
-                    return (open[j] + (closed[j] - open[j]) * t).toFixed(3);
+                    return (from[j] + (to[j] - from[j]) * t).toFixed(3);
                 });
-                face.setAttribute('d', t === 0 ? mark : base + curve);
+            }
+            function foldLid(path, x, t) {
+                // Thin each arc about its own centre before expanding the silhouette.
+                return path.replace(/([0-9.]+) ([0-9.]+)/g, (_, a, b) =>
+                    (x + (a - x) * (1 - .38 * t)).toFixed(3) + ' ' + (48 + (b - 48) * (1 - t)).toFixed(3));
+            }
+            let previousLeft, previousRight, previousFold;
+            function setEyes(left, right, fold) {
+                if (left === previousLeft && right === previousRight && fold === previousFold) return;
+                previousLeft = left;
+                previousRight = right;
+                previousFold = fold;
+                if (fold === 1) return face.setAttribute('d', shell);
+                if (fold > 0) return face.setAttribute('d', shell + foldLid(padLid, 38, fold) + foldLid(wink, 62.5, fold));
+                if (!left && !right) return face.setAttribute('d', mark);
+                const leftEye = left ? interpolate(padLid, padOpen, padClosed, left) : pad;
+                face.setAttribute('d', shell + leftEye + interpolate(wink, open, closed, right));
             }
             const progress = (ms, from, duration) => Math.max(0, Math.min(1, (ms - from) / duration));
             function ease(ms, from, duration) {
@@ -3773,17 +3793,32 @@
                 const glide = ease(ms, 600, 386);
                 const flight = Math.sin(Math.PI * glide);
                 const settle = ease(ms, 986, 160);
-                const squeeze = ease(ms, 1810, 170);
+                const squeeze = ease(ms, 1810, 170) - ease(ms, 1980, 146);
+                const zoom = progress(ms, 2085, 355);
                 const x = 15 * gather + (anchor - 21) * glide + 6 * settle;
                 const y = 18 * (1 - pop) ** 3 + 5 * (gather - settle) - 25 * flight + 3 * squeeze;
-                const size = grow * (1.42 - .13 * gather - .36 * glide + .07 * settle - .11 * squeeze);
+                const size = grow * (1.42 - .13 * gather - .36 * glide + .07 * settle - .11 * squeeze)
+                    + .28 * ease(ms, 1980, 175) + (cover - 1.28) * zoom ** 2.45;
+                // On dim displays the two dark surfaces can look identical. Widen
+                // the white leading edge as it accelerates and keep it through the corners.
+                const sweep = lightInk ? ease(ms, 2190, 145) : 0;
+                const outer = size + .44 * sweep;
                 const squash = .1 * (gather - glide) + .11 * (glide - settle) + .075 * squeeze;
                 const angle = -19 * (1 - pop) ** 2 + 8 * gather - 15 * glide - 12 * flight + 7 * settle;
                 if (previousTime < 1146 || ms > 1810) {
                     actor.setAttribute('transform', 'translate(' + x + ' ' + y + ') rotate(' + angle +
-                        ') scale(' + size * (1 + squash) + ' ' + size * (1 - squash) + ') translate(-50 -50)');
+                        ') scale(' + outer * (1 + squash) + ' ' + outer * (1 - squash) + ') translate(-50 -50)');
                 }
-                setEye(ease(ms, 1230, 136) - ease(ms, 1540, 186));
+                const winkAmount = ease(ms, 1230, 136) - ease(ms, 1540, 186);
+                setEyes(ease(ms, 1800, 168), winkAmount + ease(ms, 1818, 151), ease(ms, 2010, 104));
+                if (ms > 2114) {
+                    // The original spark keeps its ink. Its rim travels ahead of the
+                    // black centre, which only opens once both eyelids have closed.
+                    const rim = .25 - .16 * ease(ms, 2260, 165);
+                    const inner = (size - rim) * ease(ms, 2114, 147);
+                    wipe.setAttribute('transform', 'translate(' + anchor + ' 0) scale(' + inner + ') translate(-50 -50)');
+                    if (sweep > 0) face.setAttribute('fill-opacity', 1 - .24 * sweep);
+                }
                 letters.forEach((letter, i) => {
                     const delay = 848 + i * 53;
                     if (previousTime >= delay + 340 || (previousTime >= 0 && ms < delay)) return;
@@ -3796,15 +3831,8 @@
             function paint(now) {
                 if (start === undefined) start = now;
                 const ms = now - start;
-                if (ms < 1980) pose(ms);
-                else if (ms < 2440) {
-                    // Expand the solid silhouette, never the word or the eye cutouts.
-                    if (previousTime < 1980) pose(1980);
-                    const fill = ease(ms, 1980, 102);
-                    const zoom = progress(ms, 2070, 370);
-                    const scale = 1.15 * fill + (cover - 1.15) * zoom ** 2.45;
-                    wipe.setAttribute('transform', 'translate(' + anchor + ' 0) scale(' + scale + ') translate(-50 -50)');
-                } else {
+                if (ms < 2440) pose(ms);
+                else {
                     if (!root.classList.contains('ending-black')) {
                         root.classList.add('ending-black');
                         window.setSparkTelegramChrome('#000000');
