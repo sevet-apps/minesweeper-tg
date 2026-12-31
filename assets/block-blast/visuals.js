@@ -103,7 +103,11 @@
         if (volume && wasMuted) root.bbInitSounds?.();
         write('bb_volume', String(volume));
     };
-    api.previewGlow = pieceHex => previewGlowHex(theme.id, pieceHex);
+    const colorIndex = colorClass => Number(String(colorClass).match(/^bb-c-([1-7])$/)?.[1] || 5) - 1;
+    // Citrus remaps the seven base colours to fruit; the middle gradient stop is the matching rind.
+    api.previewGlow = (pieceHex, colorClass) => theme.id === 'citrus' && colorClass
+        ? root.BBMaterialMotion.palette(theme.id, colorIndex(colorClass))[1]
+        : previewGlowHex(theme.id, pieceHex);
     function motion(el, frames, options) {
         const animation = el.animate(frames, options);
         active.set(animation, el);
@@ -137,7 +141,7 @@
     api.occlude = cells => renderer.occlude(cells);
     api.inspectFrame = elapsed => renderer.inspectFrame(elapsed);
     // The preview shine travels diagonally along the line instead of blinking all at once.
-    api.gradient = colorClass => root.BBMaterialMotion.gradient(theme.id, Number(String(colorClass).match(/^bb-c-([1-7])$/)?.[1] || 5) - 1);
+    api.gradient = colorClass => root.BBMaterialMotion.gradient(theme.id, colorIndex(colorClass));
     api.preparePreClear = (cell, r, c) => {
         cell.style.setProperty('--bb-sweep-delay', (r + c) * 45 + 'ms');
         if (theme.id !== 'ice') return;
