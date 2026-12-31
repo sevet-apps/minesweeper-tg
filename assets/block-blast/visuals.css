@@ -170,33 +170,28 @@ body[data-bb-motion="calm"] #bb-screen .bb-cell.pre-clear, body.lite-mode #bb-sc
 @media (prefers-reduced-motion: reduce) { #bb-screen .bb-cell.pre-clear { animation: none !important; } }
 .bb-line-score small { display: block; margin-top: 3px; text-align: center; font-size: .5em; font-weight: 800; letter-spacing: -.01em; color: #ffb340; -webkit-text-fill-color: #ffb340; }
 .bb-cheer {
-    position: absolute; inset: 0; z-index: 9; pointer-events: none; display: flex;
-    flex-direction: column; justify-content: center; align-items: center;
-    text-align: center; line-height: 1; white-space: nowrap;
+    position: absolute; inset: 0; margin: auto; width: max-content; height: max-content;
+    z-index: 9; pointer-events: none; display: flex; flex-direction: column; align-items: center;
     font-family: "SF Pro Rounded", "SF Pro Display", -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif;
+    font-style: normal; text-align: center; line-height: 1; white-space: nowrap;
 }
-.bb-cheer strong {
-    position: relative; display: flex; justify-content: center;
-    transform: rotate(-5deg) skewX(-5deg); letter-spacing: -.042em;
+.bb-cheer strong { position: relative; display: flex; letter-spacing: -.012em; }
+.bb-cheer b, .bb-cheer span {
+    display: block; font-weight: 900; font-style: normal;
+    color: #fffdf6; -webkit-text-fill-color: currentColor;
+    -webkit-text-stroke: .092em #17213b; paint-order: stroke fill;
+    text-shadow: 0 .047em #ffbf54, 0 .087em #17213b, 0 .12em .08em #06143178;
 }
-.bb-cheer b {
-    display: block; position: relative; font-weight: 1000;
-    color: #fff6ad; -webkit-text-fill-color: #fff6ad;
-    -webkit-text-stroke: .115em #34204e; paint-order: stroke fill;
-    text-shadow: 0 .052em #ffae21, 0 .11em #34204e, 0 .145em .085em #11082669;
-}
-.bb-cheer i {
-    position: absolute; top: 50%; width: .30em; height: .42em; background: #ffdd55;
-    clip-path: polygon(50% 0,64% 36%,100% 50%,64% 64%,50% 100%,36% 64%,0 50%,36% 36%);
-}
-.bb-cheer i:nth-last-child(3n+1) { background: white; }
 .bb-cheer span {
-    font-size: .64em; font-weight: 900; margin-top: .42em; color: white; -webkit-text-fill-color: white;
-    -webkit-text-stroke: .15em #232042; paint-order: stroke fill; text-shadow: 0 .11em #232042;
-    font-variant-numeric: tabular-nums; letter-spacing: -.03em;
+    font-size: .64em; margin-top: .32em; color: #ffda59;
+    font-variant-numeric: tabular-nums; letter-spacing: -.024em;
+    -webkit-text-stroke-width: .125em;
+    text-shadow: 0 .07em #b85812, 0 .1em #17213b, 0 .13em .12em #0614318c;
 }
-/* All clear: a big outlined caption over the board and a rainbow rim; the sweep itself is on the canvas. */
-.bb-allclear { position: absolute; left: 50%; top: 50%; z-index: 9; display: flex; flex-direction: column; align-items: center; gap: 6px; width: max-content; max-width: 96%; transform: translate(-50%,-50%); pointer-events: none; text-align: center; line-height: 1; }
-.bb-allclear strong { font-family: "SF Pro Display", -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", Arial, sans-serif; font-size: clamp(30px, 9.5vw, 42px); font-weight: 900; letter-spacing: -.03em; white-space: nowrap; color: #fff; -webkit-text-fill-color: #fff; text-shadow: 0 3px 0 #172235, 2px 0 #172235, -2px 0 #172235, 0 -2px #172235, 0 0 24px rgba(255,255,255,.35); }
-.bb-allclear span { font-family: "SF Pro Display", -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", Arial, sans-serif; font-size: clamp(20px, 6.2vw, 27px); font-weight: 850; font-variant-numeric: tabular-nums; letter-spacing: -.02em; color: #ffb340; -webkit-text-fill-color: #ffb340; text-shadow: 0 2px 0 #172235, 1px 0 #172235, -1px 0 #172235, 0 -1px #172235; }
+.bb-cheer i { position: absolute; top: 24%; width: .32em; height: .42em; }
+.bb-cheer i::before, .bb-cheer i::after {
+    content: ""; position: absolute; inset: 0; background: #ffe478;
+    clip-path: polygon(50% 0,58% 27%,70% 41%,100% 50%,70% 59%,58% 73%,50% 100%,42% 73%,30% 59%,0 50%,30% 41%,42% 27%);
+}
+.bb-cheer i::after { inset: 108% 34% -52% 22%; background: #fff; }
 .bb-allclear-rim { position: absolute; inset: -3px; z-index: 6; padding: 3px; border-radius: 15px; pointer-events: none; background: conic-gradient(#ff3b30, #ff9500, #ffcc00, #34c759, #0a84ff, #5856d6, #af52de, #ff3b30); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }

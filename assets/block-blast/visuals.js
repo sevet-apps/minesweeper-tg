@@ -84,7 +84,7 @@
     let volume = Number.isFinite(storedVolume) ? Math.max(0, Math.min(100, storedVolume)) : 100;
     const lowPower = Number(navigator.hardwareConcurrency || 8) <= 4 || Number(navigator.deviceMemory || 8) <= 2;
     const active = new Map();
-    let layer, feedback, feedbackTimer, picker, scorePulse;
+    let layer, picker, scorePulse;
     const renderer = root.BBMaterialMotion.create({ document: doc, textureBase, textureQuery, lowPower });
     const counter = createCounter(requestAnimationFrame, cancelAnimationFrame, () => performance.now());
     const lang = () => doc.documentElement.lang || 'ru';
@@ -131,8 +131,6 @@
         active.clear();
         renderer.cleanup();
         if (layer) layer.remove();
-        if (feedback) feedback.remove();
-        clearTimeout(feedbackTimer);
         clearLabels();
         picker?.close(true);
     };
@@ -230,97 +228,132 @@
         const y = cells.reduce((n, p) => n + p.r + .5, 0) / cells.length;
         collect(grid.left + 2 + x * step, grid.top + 2 + y * step, color, false);
     };
-    // One centered celebration per board. Its anchor never depends on the last cell.
-    function cheer(grid, width, shout, points) {
+    // The middle letters rise first. The outside letters lead the return wave.
+    // Use the same baseline through the hold, even for an even number of letters.
+    function liftLetter(glyph, index, length, timing) {
+        const half = (length - 1) / 2;
+        const side = (index - half) / (half || 1);
+        const edge = Math.floor(Math.abs(index - half)) / (Math.floor(half) || 1);
+        const start = timing.rise + 138 * edge;
+        const exit = timing.release + 124 * (1 - edge);
+        const duration = exit + 225 - start;
+        const frame = (ms, y, sx, sy, opacity, easing, x = 0) => ({
+            offset: ms / duration, opacity, easing,
+            transform: `translate(${x * side}em,${y}em) scale(${sx},${sy})`,
+        });
+        const out = 'cubic-bezier(.16,.76,.32,1)';
+        const spring = 'cubic-bezier(.4,0,.24,1)';
+        const lift = 'cubic-bezier(.46,0,.8,.42)';
+        glyph.animate([
+            frame(0, .52, .48, .3, 0, out, -.24),
+            frame(138, -.16, .97, 1.12, 1, spring, .035),
+            frame(235, .032, 1.045, .945, 1, spring),
+            frame(347, 0, 1, 1, 1, 'linear'),
+            frame(exit - start, 0, 1, 1, 1, spring),
+            frame(exit - start + 75, .065, 1.04, .91, 1, lift),
+            frame(duration, -.65, .42, .62, 0, 'linear', -.32),
+        ], { delay: start, duration, fill: 'both' });
+    }
+    function glints(title, timing) {
+        for (const side of [-1, 1]) {
+            const star = doc.createElement('i');
+            star.setAttribute('aria-hidden', 'true');
+            title.appendChild(star);
+            star.style.left = side < 0 ? '0%' : '100%';
+            const at = (x, y, size) => `translate(calc(-50% + ${side * x}em), ${y}em) scale(${size})`;
+            star.animate([
+                { opacity: 0, transform: at(.04, .15, .12), easing: 'cubic-bezier(.18,.72,.24,1)' },
+                { opacity: 1, transform: at(.33, -.04, 1.08), offset: .36, easing: 'ease-in-out' },
+                { opacity: 0, transform: at(.48, -.28, .12) },
+            ], { delay: timing.points + (side < 0 ? 0 : 65), duration: 450, fill: 'both' });
+        }
+    }
+    function cheer(grid, width, shout, points, timing, all = false) {
         const node = doc.createElement('div');
-        node.className = 'bb-cheer';
+        node.className = all ? 'bb-cheer bb-allclear' : 'bb-cheer';
         node.setAttribute('role', 'status');
         const title = doc.createElement('strong'), reward = doc.createElement('span');
         const amount = '+' + formatNumber(points);
         node.setAttribute('aria-label', shout + ' ' + amount);
         title.setAttribute('aria-hidden', 'true');
         reward.setAttribute('aria-hidden', 'true');
+        const calmNow = api.reduced() || doc.hidden;
         const chars = Array.from(shout);
-        const size = width * Math.min(.155, 1.08 / chars.length);
-        node.style.fontSize = size + 'px';
-        reward.textContent = amount;
-        node.append(title, reward);
-        const calmNow = api.reduced();
-        for (const [i, ch] of chars.entries()) {
+        for (const ch of chars) {
             const glyph = doc.createElement('b');
             glyph.textContent = ch === ' ' ? '\u00a0' : ch;
             title.appendChild(glyph);
-            if (!calmNow) {
-                // A short stagger, then a soft overshoot and a two-step settle.
-                glyph.animate([
-                    { transform: 'translateY(.58em) scale(.5, .28) rotate(9deg)', opacity: 0 },
-                    { transform: 'translateY(-.14em) scale(.97, 1.19) rotate(-2deg)', opacity: 1, offset: .37 },
-                    { transform: 'translateY(.045em) scale(1.09, .90)', opacity: 1, offset: .62 },
-                    { transform: 'translateY(-.024em) scale(.99, 1.04)', opacity: 1, offset: .82 },
-                    { transform: 'none', opacity: 1 },
-                ], { duration: 355, delay: 100 + 16 * i, easing: 'ease-out', fill: 'backwards' });
-            }
         }
+        reward.textContent = amount;
+        node.append(title, reward);
+        const size = Math.min(72, width * .164);
+        node.style.fontSize = size + 'px';
         grid.appendChild(node);
-        if (!calmNow) {
-            reward.animate([
-                { opacity: 0, transform: 'translateY(.48em) scale(.55)' },
-                { opacity: 1, transform: 'translateY(-.08em) scale(1.12)', offset: .53 },
-                { opacity: 1, transform: 'none' },
-            ], { delay: 230, duration: 280, easing: 'ease-out', fill: 'backwards' });
-            for (const side of [-1, 1]) for (const i of [0, 1, 2]) {
-                const star = doc.createElement('i');
-                star.setAttribute('aria-hidden', 'true');
-                title.appendChild(star);
-                star.style.left = side < 0 ? '0%' : '100%';
-                const x = side * [.18, .38, .08][i], y = [-.67, .04, .62][i];
-                star.animate([
-                    { opacity: 0, transform: 'translate(-50%,-50%) scale(0)' },
-                    { opacity: 1, transform: 'translate(calc(-50% + ' + x + 'em), calc(-50% + ' + y + 'em)) scale(' + (i ? .82 : 1.18) + ') rotate(85deg)', offset: .45 },
-                    { opacity: 0, transform: 'translate(calc(-50% + ' + x*1.35 + 'em), calc(-50% + ' + y*1.35 + 'em)) scale(0) rotate(160deg)' },
-                ], { duration: 520, delay: 220 + 51*i + 31*side, fill: 'both', easing: 'ease-out' });
-            }
+        // Fit the untransformed line once, using the actual font and translation.
+        const scale = Math.min(1, width * .76 / title.offsetWidth, width * .7 / reward.offsetWidth);
+        if (scale < 1) node.style.fontSize = (size * scale) + 'px';
+        if (calmNow) {
+            motion(node, [{ opacity: 1 }, { opacity: 1, offset: .85 }, { opacity: 0 }], { duration: all ? 1600 : 1140 });
+            return;
         }
-        motion(node, calmNow ? [{ opacity: 1 }, { opacity: 1, offset: .84 }, { opacity: 0 }] : [
-            { transform: 'translateY(.08em) scale(.97)', easing: 'ease-out' },
-            { transform: 'none', offset: .39 },
-            { opacity: 1, transform: 'translateY(-.03em)', offset: .76 },
-            { opacity: 1, transform: 'scale(1.035)', offset: .83, easing: 'ease-in' },
-            { opacity: 0, transform: 'translateY(-.45em) scale(.82)' },
-        ], { duration: 1140, fill: 'both' });
+        for (const [i, glyph] of Array.from(title.children).entries()) {
+            if (chars[i] !== ' ') liftLetter(glyph, i, chars.length, timing);
+        }
+        glints(title, timing);
+        const end = timing.release + 395;
+        const scoreTime = end - timing.points;
+        reward.animate([
+            { opacity: 0, transform: 'translateY(.52em) scale(.54)', easing: 'cubic-bezier(.18,.7,.32,1)' },
+            { opacity: 1, transform: 'translateY(-.05em) scale(1.11)', offset: 135 / scoreTime, easing: 'ease-in-out' },
+            { opacity: 1, transform: 'none', offset: 256 / scoreTime },
+            { opacity: 1, transform: 'none', offset: 1 - 225 / scoreTime, easing: 'cubic-bezier(.42,0,.62,1)' },
+            { opacity: 0, transform: 'translateY(-1.35em) scale(.72)' },
+        ], { delay: timing.points, duration: scoreTime, fill: 'both' });
+        // A single lifetime for the group. Child animations run on the compositor.
+        const clock = motion(node, [], { duration: end });
+        if (all) {
+            reward.textContent = '+0';
+            const count = () => {
+                if (!reward.isConnected || clock.playState === 'idle') return;
+                const k = Math.min(1, Math.max(0, (Number(clock.currentTime) - timing.points) / 485));
+                const current = '+' + formatNumber(Math.round(points * (1 - Math.pow(1 - k, 3))));
+                if (reward.textContent !== current) reward.textContent = current;
+                if (k < 1 && clock.playState !== 'finished') requestAnimationFrame(count);
+            };
+            requestAnimationFrame(count);
+        }
     }
     function clearLabels() {
         for (const el of doc.querySelectorAll('.bb-line-score, .bb-cheer')) {
-            el.getAnimations().forEach(a => a.cancel());
+            el.getAnimations({ subtree: true }).forEach(a => a.cancel());
             el.remove();
         }
     }
-    api.lineScore = (points, cells, getCell, combo = 0, triggerColor, lines = 1) => {
+    api.lineScore = (points, cells, getCell, combo = 0, triggerColor, lines = 1, all = false) => {
         if (!points || !cells || !cells.length || doc.hidden) return;
         const rects = cells.map(p => getCell(p.r, p.c)?.getBoundingClientRect()).filter(Boolean);
         if (!rects.length) return;
         const grid = doc.getElementById('bbGrid');
         const bounds = grid.getBoundingClientRect();
+        const timing = root.BBMaterialMotion.rewardTiming(lines, combo, all);
+        const x = rects.reduce((n, b) => n + b.left + b.width / 2, 0) / rects.length;
+        const y = rects.reduce((n, b) => n + b.top + b.height / 2, 0) / rects.length;
+        collect(x, y, triggerColor, true);
+        if (all) return; // allClear supplies the single caption and its bonus.
+        if (timing) {
+            clearLabels();
+            const shout = lines >= 4 ? text('Супер!', 'Super!', '太棒了！') :
+                lines === 3 ? text('Три линии!', 'Triple!', '三连消！') :
+                lines === 2 ? text('Две линии!', 'Double!', '双连消！') : text('Браво!', 'Bravo!', '漂亮！');
+            cheer(grid, bounds.width, shout, points, timing);
+            return;
+        }
+        if (grid.querySelector('.bb-cheer')) clearLabels();
         const labels = [...doc.querySelectorAll('.bb-line-score')];
         if (labels.length >= 3) { const oldest = labels[0]; oldest.getAnimations().forEach(a => a.cancel()); oldest.remove(); }
         const el = doc.createElement('div');
         el.className = 'bb-line-score';
         el.textContent = '+' + formatNumber(points);
-        // The large caption stays separate from the point trail.
-        const milestone = combo >= 5 && combo % 5 === 0;
-        const shout = lines >= 4 ? text('Супер!', 'Super!', '太棒了！') :
-            lines === 3 ? text('Три линии!', 'Triple!', '三连消！') :
-            lines === 2 ? text('Две линии!', 'Double!', '双连消！') :
-            milestone ? text('Браво!', 'Bravo!', '漂亮！') : '';
-        const x = rects.reduce((n, b) => n + b.left + b.width / 2, 0) / rects.length;
-        const y = rects.reduce((n, b) => n + b.top + b.height / 2, 0) / rects.length;
-        collect(x, y, triggerColor, true);
-        if (shout) {
-            clearLabels();
-            cheer(grid, bounds.width, shout, points);
-            return;
-        }
-        if (grid.querySelector('.bb-cheer')) clearLabels();
         if (combo > 1) {
             const tag = doc.createElement('small');
             tag.textContent = text('Комбо', 'Combo', '连击') + ' ×' + formatNumber(combo);
@@ -357,48 +390,20 @@
     // All clear: a rainbow sweep of the current material across the empty board, a large caption
     // and the bonus counting up. Everything is finished within ~1.5 s so play is never held up.
     api.allClear = (bonus, { rows = [], cols = [] } = {}) => {
-        if (feedback) { feedback.getAnimations().forEach(a => a.cancel()); feedback.remove(); }
-        clearTimeout(feedbackTimer);
         const grid = doc.getElementById('bbGrid');
         if (!grid) return;
-        const calmNow = api.reduced() || doc.hidden;
-        // The caption carries this move's reward; the regular line popup would only overlap it.
         clearLabels();
-        feedback = doc.createElement('div');
-        feedback.className = 'bb-allclear';
-        feedback.setAttribute('role', 'status');
-        const title = doc.createElement('strong');
-        title.textContent = text('Поле чисто!', 'All clear!', '全部消除！');
-        const score = doc.createElement('span');
-        score.textContent = '+' + formatNumber(calmNow ? bonus : 0);
-        feedback.append(title, score);
-        grid.appendChild(feedback);
-        if (!calmNow) {
-            const size = grid.getBoundingClientRect().width, w = (size - 36) / 8, cells = [];
+        const size = grid.getBoundingClientRect().width;
+        const timing = root.BBMaterialMotion.rewardTiming(0, 0, true);
+        cheer(grid, size, text('Поле чисто!', 'All clear!', '全部消除！'), bonus, timing, true);
+        if (!api.reduced() && !doc.hidden) {
+            const w = (size - 36) / 8, cells = [];
             const tone = root.BBMaterialMotion.monochrome(theme.id) ? () => 0 : (r, c) => (r + c) % 7;
             for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) cells.push({ r, c, color: tone(r, c), x: 4 + c * (w + 4), y: 4 + r * (w + 4), w });
             renderer.celebrate(theme, cells, rows, cols, grid, size);
             const rim = doc.createElement('div'); rim.className = 'bb-allclear-rim'; rim.setAttribute('aria-hidden', 'true'); grid.appendChild(rim);
             motion(rim, [{ opacity: 0 }, { opacity: 1, offset: .2 }, { opacity: .8, offset: .65 }, { opacity: 0 }], { duration: 1300, delay: 200, easing: 'ease-out', fill: 'both' });
-            const entrance = feedback.animate([
-                { opacity: 0, transform: 'translate(-50%,-50%) scale(.6)' },
-                { opacity: 1, transform: 'translate(-50%,-50%) scale(1.08)', offset: .16 },
-                { opacity: 1, transform: 'translate(-50%,-50%) scale(1)', offset: .26 },
-                { opacity: 1, transform: 'translate(-50%,-52%) scale(1)', offset: .82 },
-                { opacity: 0, transform: 'translate(-50%,-60%) scale(.98)' },
-            ], { duration: 1450, delay: 220, easing: 'ease-out', fill: 'both' });
-            // The bonus counts up with the caption's own timeline, so it can never run ahead of the entrance.
-            const count = () => {
-                if (!entrance.effect || !score.isConnected || entrance.playState === 'idle') return;
-                const k = Math.min(1, Math.max(0, (Number(entrance.currentTime) - 420) / 480));
-                const current = '+' + formatNumber(Math.round(bonus * (1 - Math.pow(1 - k, 3))));
-                if (score.textContent !== current) score.textContent = current;
-                if (k < 1 && entrance.playState !== 'finished') requestAnimationFrame(count);
-            };
-            requestAnimationFrame(count);
         }
-        const shown = feedback;
-        feedbackTimer = setTimeout(() => { shown.remove(); if (feedback === shown) feedback = null; }, calmNow ? 1600 : 1700);
     };
     function selectTheme(id, persist = true) {
         theme = catalog.find(t => t.id === id) || catalog[1];

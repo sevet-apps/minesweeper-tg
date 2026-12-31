@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru" data-liquid-glass-available="false">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-//kcPvQISjJ/EZzOhfe2DSFwB3UOQiOOeiYQ6xKa0iw=' 'sha256-ZTaB1lsJRI8cLsVy3L+j9ahq65SGwnDjCveEjnOpAHM=' 'sha256-YUKnrJSSX0axmqDHN0+G2yZ89pSZE8TvJfx2wX3i6zo=' 'sha256-MGoUWouJf6o9D0Qic5uWkT34ev4XvAUf4J0Uz9Rc55c=' https://telegram.org https://cdn.jsdelivr.net https://cdn.socket.io https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' https: data: blob:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' data: https://spark-game-backend.onrender.com wss://spark-game-backend.onrender.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://telegram.org; worker-src 'self' blob:; media-src 'self' blob:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-//kcPvQISjJ/EZzOhfe2DSFwB3UOQiOOeiYQ6xKa0iw=' 'sha256-ZTaB1lsJRI8cLsVy3L+j9ahq65SGwnDjCveEjnOpAHM=' 'sha256-YUKnrJSSX0axmqDHN0+G2yZ89pSZE8TvJfx2wX3i6zo=' 'sha256-rEvPpdtgFbbnoi8iIDN0ezRe7AFONDBZL5KKMFZqRpw=' https://telegram.org https://cdn.jsdelivr.net https://cdn.socket.io https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' https: data: blob:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' data: https://spark-game-backend.onrender.com wss://spark-game-backend.onrender.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://telegram.org; worker-src 'self' blob:; media-src 'self' blob:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="theme-color" content="#ffffff">
@@ -3634,7 +3634,7 @@
         }
 
     </style>
-    <link rel="stylesheet" href="assets/block-blast/visuals.css?v=2026123102">
+    <link rel="stylesheet" href="assets/block-blast/visuals.css?v=2026123103">
     <link rel="stylesheet" href="assets/block-blast/picker.css?v=20261231">
     <link rel="stylesheet" href="assets/ui/tokens.css">
     <link rel="stylesheet" href="assets/ui/app.css?v=2026123102">
@@ -3654,10 +3654,10 @@
     <script src="assets/ui/native-back.js?v=20261001"></script>
     <script src="assets/ui/player-presence.js?v=2026122102"></script>
     <script src="assets/block-blast/hand.js?v=20261025"></script>
-    <script src="assets/block-blast/motion.js?v=2026123102"></script>
+    <script src="assets/block-blast/motion.js?v=2026123103"></script>
     <script src="assets/block-blast/picker.js?v=20261231"></script>
-    <script src="assets/block-blast/sound.js?v=2026123102"></script>
-    <script src="assets/block-blast/visuals.js?v=2026123102"></script>
+    <script src="assets/block-blast/sound.js?v=2026123103"></script>
+    <script src="assets/block-blast/visuals.js?v=2026123103"></script>
 </head>
 <body>
     <div class="app-loader" id="appLoader" aria-hidden="true">
@@ -10325,10 +10325,11 @@
             bbClearHaptic(total, BBVisuals.impactTime?.());
             BBVisuals.clearLines(rows, cols, getCellFast, triggerColor, placedCells);
             BBVisuals.uniqueCells(rows, cols).forEach(({ r, c }) => { bbGrid[r][c] = 0; });
-            bbPlayClear(total, countFreeCells() === BB_ROWS * BB_COLS);
+            const allClear = countFreeCells() === BB_ROWS * BB_COLS;
+            bbPlayClear(total, allClear);
             const points = bbLineScore(total, bbCombo);
             addScore(points);
-            BBVisuals.lineScore(points, placedCells, getCellFast, bbCombo, triggerColor, total);
+            BBVisuals.lineScore(points, placedCells, getCellFast, bbCombo, triggerColor, total, allClear);
             BBVisuals.combo(bbCombo);
             checkAllClear(rows, cols);
             saveBBState();

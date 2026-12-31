@@ -1005,7 +1005,15 @@
             inspectFrame(elapsed) { cancel(frame); frame = 0; if (bursts.length) render(bursts[bursts.length - 1].start + elapsed); } };
     }
     const impactTime = effect => SPEC[effect]?.pop || 80;
-    const api = { create, duration, budget, fractureMesh, paintProgress, paintReach, waveDelays, sweepDelays, palette, gradient, monochrome, slotX, STEP, impactTime };
+    // Both Web Audio and the caption start from the line clear. All times are in ms.
+    const cheer = { rise: 120, points: 285, release: 810 };
+    const sweep = { rise: 190, points: 365, release: 1160 };
+    function rewardTiming(lines, combo, all) {
+        if (all) return sweep;
+        if (lines > 1 || (combo >= 5 && combo % 5 === 0)) return cheer;
+        return null;
+    }
+    const api = { create, duration, budget, fractureMesh, paintProgress, paintReach, waveDelays, sweepDelays, palette, gradient, monochrome, slotX, STEP, impactTime, rewardTiming };
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     root.BBMaterialMotion = api;
 })(typeof window !== 'undefined' ? window : globalThis);

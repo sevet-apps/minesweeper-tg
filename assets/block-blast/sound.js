@@ -3,7 +3,8 @@
 (function (root) {
     'use strict';
     const slots = ['lift','catch','rush','bloom','soft','pop','wood','chips','glass','shards',
-        'crisp','crunch','metal','rings','pulse','zap','felt','rustle','stone','gravel'];
+        'crisp','crunch','metal','rings','pulse','zap','felt','rustle','stone','gravel','chime'];
+    const motion = root.BBMaterialMotion || (typeof module !== 'undefined' && require('./motion'));
     const stride = .48;
     const url = root.document?.currentScript?.src;
     const material = {
@@ -26,21 +27,28 @@
         const crack = slots[slots.indexOf(surface) + 1];
         const rise = 1 + .022 * Math.min(9, Math.max(0, combo - 1));
         const count = Math.min(3, lines);
+        const timing = motion.rewardTiming(lines, combo, all);
         const cues = [
             [surface, .67, rate * .95, 0],
-            ['rush', .16 + .025 * count, .96 + count * .045, .025],
-            [crack, .65, rate * Math.sqrt(rise), impact / 1000],
+            ['rush', timing ? .13 : .185, .96 + count * .045, .025],
+            [crack, timing ? .47 : .65, rate * Math.sqrt(rise), impact / 1000],
         ];
-        if (count > 1) cues.push([crack, .32, rate * .82, impact / 1000 + .09]);
-        // The last detail lands when the score lights arrive. Never stack both rewards.
-        cues.push(all ? ['bloom', .84, 1.02, .38] : ['catch', .27 + count * .05, rise, .395]);
+        if (timing) {
+            // Leave room after the impact. The recordings peak 110 and 75 ms into each note.
+            const pitch = all ? 1.125 : lines >= 3 ? 1.06 : 1;
+            cues.push(['bloom', .62, pitch, timing.rise / 1000],
+                ['chime', .48, pitch, (timing.points + 51) / 1000],
+                ['chime', .16, pitch * 2 / 3, (timing.release + 150) / 1000]);
+        } else {
+            cues.push(['catch', .32, rise, .395]);
+        }
         return cues;
     };
     let loading, bank, lead = 0, master, variant = 0;
-    const voices = new Set();
+    const voices = new Map();
     function prepare(ctx) {
         if (loading || !url) return loading;
-        loading = root.fetch(new URL('touch.mp3?v=2026123102', url))
+        loading = root.fetch(new URL('touch.mp3?v=2026123103', url))
             .then(r => { if (!r.ok) throw Error('sound'); return r.arrayBuffer(); })
             .then(bytes => ctx.decodeAudioData(bytes))
             .then(decoded => {
@@ -55,7 +63,7 @@
         return loading;
     }
     function stop() {
-        for (const voice of voices) { try { voice.stop(); } catch (_) {} }
+        for (const voice of voices.keys()) { try { voice.stop(); } catch (_) {} }
         voices.clear();
     }
     function setVolume(value) {
@@ -69,9 +77,14 @@
         setVolume(volume);
         if (action === 'pickup' || action === 'select') variant = (variant + 1) % 4;
         const now = ctx.currentTime;
+        // Do not play a previous caption's delayed notes over the next move.
+        // Already sounding notes are allowed to decay naturally.
+        for (const [voice, start] of voices) {
+            if (start > now) { voice.stop(); voices.delete(voice); }
+        }
         for (const [name, level, rate, delay] of mix(action, id, { ...info, variant })) {
             if (voices.size >= 12) {
-                const oldest = voices.values().next().value;
+                const oldest = voices.keys().next().value;
                 oldest.stop(); voices.delete(oldest);
             }
             const src = ctx.createBufferSource(), gain = ctx.createGain();
@@ -81,7 +94,7 @@
             src.connect(gain); gain.connect(master);
             src.onended = () => { voices.delete(src); src.disconnect(); gain.disconnect(); };
             src.start(now + delay, lead + slots.indexOf(name) * stride, .46);
-            voices.add(src);
+            voices.set(src, name === 'chime' || name === 'bloom' ? now + delay : 0);
         }
         return true;
     }
