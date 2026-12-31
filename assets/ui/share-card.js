@@ -127,12 +127,18 @@
         ctx.fillText(fitText(ctx, gameName, 560, 54, 850), 200, 110);
         ctx.fillStyle = 'rgba(255,255,255,.78)';
         ctx.fillText(fitText(ctx, categoryName, 560, 32, 650), 200, 154);
-        // знак Spark — четырёхлучевая искра, как в логотипе
+        // Тот же контур, что на заставке. Просветы показывают фон карточки.
         const sx = W - 64 - 26, sy = 96, sr = 26;
-        ctx.beginPath(); ctx.moveTo(sx, sy - sr);
-        ctx.quadraticCurveTo(sx + 4, sy - 4, sx + sr, sy); ctx.quadraticCurveTo(sx + 4, sy + 4, sx, sy + sr);
-        ctx.quadraticCurveTo(sx - 4, sy + 4, sx - sr, sy); ctx.quadraticCurveTo(sx - 4, sy - 4, sx, sy - sr);
-        ctx.fillStyle = '#fff'; ctx.fill();
+        const mark = document.getElementById('sparkG04');
+        if (mark && window.Path2D) {
+            ctx.save();
+            ctx.translate(sx, sy);
+            ctx.scale(sr / 45, sr / 45);
+            ctx.translate(-50, -50);
+            ctx.fillStyle = '#fff';
+            ctx.fill(new Path2D(mark.getAttribute('d')), 'evenodd');
+            ctx.restore();
+        }
         ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.font = `800 30px ${FONT}`; ctx.textAlign = 'right';
         ctx.fillText('Spark', sx - sr - 12, 107);
         // герой: аватар с кольцом места, имя, результат, место

@@ -36,7 +36,7 @@
     const tr = key => T[key][lang()] || T[key][1];
     const esc = value => String(value).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 
-    const SPARK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0C13 8 16 11 24 12C16 13 13 16 12 24C11 16 8 13 0 12C8 11 11 8 12 0Z"/></svg>';
+    const SPARK = '<svg viewBox="0 0 100 100" aria-hidden="true"><use href="#sparkG04"/></svg>';
     const sparkles = list => list.map(([x, y, s, d]) => `<i class="ob-spark" style="left:${x}%;top:${y}%;--s:${s};--d:${d}s">${SPARK}</i>`).join('');
     const PERSON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="4.4"/><path d="M3.6 21.2c.6-4.6 4.1-7.4 8.4-7.4s7.8 2.8 8.4 7.4z"/></svg>';
     /* Бот на пьедестале: голова робота, глаза — цветом подложки (currentColor). */

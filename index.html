@@ -1,29 +1,44 @@
 <!DOCTYPE html>
 <html lang="ru" data-liquid-glass-available="false">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-//kcPvQISjJ/EZzOhfe2DSFwB3UOQiOOeiYQ6xKa0iw=' 'sha256-ZTaB1lsJRI8cLsVy3L+j9ahq65SGwnDjCveEjnOpAHM=' 'sha256-YUKnrJSSX0axmqDHN0+G2yZ89pSZE8TvJfx2wX3i6zo=' 'sha256-f8ZCiSoYz4eWJ/K9vattyKCEDTeIAHZgCTBRHdKM1os=' https://telegram.org https://cdn.jsdelivr.net https://cdn.socket.io https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' https: data: blob:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' data: https://spark-game-backend.onrender.com wss://spark-game-backend.onrender.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://telegram.org; worker-src 'self' blob:; media-src 'self' blob:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-/nnSCajHjQ+Nae+taRWbPEDS7Go1kjE3iiBaBnYFRDU=' 'sha256-a6g3mufSXkIZ4NMLitMXMQA0GjWiOXmXfcNFGwYGTeg=' 'sha256-ZTaB1lsJRI8cLsVy3L+j9ahq65SGwnDjCveEjnOpAHM=' 'sha256-g+TNt8H7UiIASyKx8V5Mq+uc3DrldSuObtaZhHUZ1Vs=' 'sha256-wRxM0ROxGXeU+xMAAzIO/uHCCfVsEVyseFAW+NKyE7k=' https://telegram.org https://cdn.jsdelivr.net https://cdn.socket.io https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' https: data: blob:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' data: https://spark-game-backend.onrender.com wss://spark-game-backend.onrender.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://telegram.org; worker-src 'self' blob:; media-src 'self' blob:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="theme-color" content="#ffffff">
-    <style>html, body { margin: 0; background: #ffffff; }</style>
+    <style>
+        html { --spark-launch-bg: #fff; background: var(--spark-launch-bg); }
+        html[data-theme="dark"] { --spark-launch-bg: #1c1c1e; }
+        body { margin: 0; }
+    </style>
+    <script>
+        // Set the first paint before any blocking downloads. Telegram can refine
+        // the system fallback below, but never overrides the player's choice.
+        function initialSparkTheme(host) {
+            let savedThemePreference;
+            try { savedThemePreference = localStorage.getItem('spark_theme_preference'); } catch (_) {}
+            if (savedThemePreference === 'dark' || savedThemePreference === 'light') return savedThemePreference;
+            if (host && (host.colorScheme === 'dark' || host.colorScheme === 'light')) return host.colorScheme;
+            return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        document.documentElement.dataset.theme = initialSparkTheme();
+        if (document.documentElement.dataset.theme === 'dark') {
+            document.querySelector('meta[name="theme-color"]').setAttribute('content', '#1c1c1e');
+        }
+    </script>
     <meta property="og:title" content="Spark Games">
     <meta property="og:description" content="Играй, соревнуйся с друзьями и поднимайся в рейтингах Spark.">
-    <meta property="og:image" content="https://sevet-apps.github.io/minesweeper-tg/assets/spark-logo.png?v=20260823">
+    <meta property="og:image" content="https://sevet-apps.github.io/minesweeper-tg/assets/spark-logo.png?v=g04-1">
+    <link rel="icon" type="image/svg+xml" href="assets/spark-logo.svg?v=g04-1">
+    <link rel="apple-touch-icon" href="assets/spark-logo.png?v=g04-1">
     <meta property="og:image:width" content="640">
     <meta property="og:image:height" content="640">
     <meta property="og:type" content="website">
     <title>Spark Games</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
-    <script src="assets/ui/safe-html.js?v=20261117"></script>
-    <script src="assets/ui/events.js?v=2026122102"></script>
-    <script src="assets/ui/visit.js?v=20261117"></script>
-    <script src="assets/ui/cloud-save.js?v=20261020"></script>
     <script>
-        /* Paint Telegram's own safe-area chrome before the first video frame.
-           Otherwise a white 9:16 animation is framed by black host bars until
-           the much larger application script reaches its initialization. */
         (function () {
             var miniApp = window.Telegram && window.Telegram.WebApp;
+            document.documentElement.dataset.theme = initialSparkTheme(miniApp);
             window.setSparkTelegramChrome = function (color) {
                 var themeColor = document.querySelector('meta[name="theme-color"]');
                 if (themeColor) themeColor.setAttribute('content', color);
@@ -32,7 +47,7 @@
                 try { if (miniApp.setBackgroundColor) miniApp.setBackgroundColor(color); } catch (e) {}
                 try { if (miniApp.setBottomBarColor) miniApp.setBottomBarColor(color); } catch (e) {}
             };
-            window.setSparkTelegramChrome('#ffffff');
+            window.setSparkTelegramChrome(document.documentElement.dataset.theme === 'dark' ? '#1c1c1e' : '#ffffff');
             if (!miniApp) return;
             try { miniApp.expand(); } catch (e) {}
             try {
@@ -61,6 +76,10 @@
             }
         })();
     </script>
+    <script src="assets/ui/safe-html.js?v=20261117"></script>
+    <script src="assets/ui/events.js?v=2026122102"></script>
+    <script src="assets/ui/visit.js?v=20261117"></script>
+    <script src="assets/ui/cloud-save.js?v=20261020"></script>
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
     <script src="https://cdn.socket.io/4.6.0/socket.io.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie.min.js"></script>
@@ -181,9 +200,7 @@
             -moz-osx-font-smoothing: grayscale;
         }
 
-        /* The app initializes behind the branded opening animation.  The
-           element is removed after playback, so it cannot keep decoding or
-           intercept touches while a game is running. */
+        /* One vector stage, clipped by the actual Telegram viewport on every aspect ratio. */
         .app-loader {
             position: fixed;
             inset: 0;
@@ -191,43 +208,20 @@
             height: 100vh;
             height: 100dvh;
             z-index: 2147483646;
-            display: grid;
-            place-items: center;
             overflow: hidden;
-            background: #fff;
-            pointer-events: all;
+            contain: paint;
+            background: var(--spark-launch-bg);
+            color: var(--text-color);
+            touch-action: manipulation;
         }
-        .app-loader::after {
-            content: '';
-            position: absolute;
-            inset: 0;
-            z-index: 2;
-            background: #fff;
-            pointer-events: none;
-        }
-        .app-loader.video-visible::after { display: none; }
+        .app-loader svg { display: block; width: 100%; height: 100%; overflow: hidden; }
         .app-loader.ending-black { background: #000; }
-        .app-loader video {
-            position: absolute;
-            inset: 0;
-            z-index: 1;
-            width: 100%;
-            height: 100%;
-            min-width: 0;
-            min-height: 0;
-            object-fit: contain;
-            object-position: 50% 50%;
-            transform: none;
-            background: #fff;
+        .app-loader.ending-black svg { visibility: hidden; }
+        .app-loader.revealing {
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity .27s cubic-bezier(.37, 0, .35, 1);
         }
-        /* The video never changes scale: that would enlarge the remaining
-           letters during the star wipe on tall phones. Fade only the unused
-           letterbox area after the star has covered the wordmark. */
-        .app-loader.wipe-finishing video {
-            background: #000;
-            transition: background-color .28s linear;
-        }
-        .app-loader.ending-black video { background: #000; }
         @media (prefers-reduced-motion: reduce) {
             .app-loader { display: none; }
         }
@@ -3648,7 +3642,7 @@
     <script src="assets/ui/streak.js?v=2026110803" defer></script>
     <script src="assets/ui/toast.js?v=2026110803" defer></script>
     <script src="assets/ui/result.js?v=2026110803" defer></script>
-    <script src="assets/ui/share-card.js?v=2026110803" defer></script>
+    <script src="assets/ui/share-card.js?v=g04-1" defer></script>
     <script src="assets/ui/guide.js?v=2026123102" defer></script>
     <script src="assets/ui/liquid-glass.js?v=20261004-paused" defer></script>
     <script src="assets/ui/native-back.js?v=20261001"></script>
@@ -3660,96 +3654,170 @@
     <script src="assets/block-blast/visuals.js?v=2026123104"></script>
 </head>
 <body>
+    <!-- Keep the approved G04 path available to onboarding and record cards after launch. -->
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+        <defs><path id="sparkG04" fill-rule="evenodd" d="M50 5C56.2 5 58.6 12.7 62.65 20.55C66.9 28.8 71.2 33.1 79.45 37.35C87.3 41.4 95 43.8 95 50C95 56.2 87.3 58.6 79.45 62.65C71.2 66.9 66.9 71.2 62.65 79.45C58.6 87.3 56.2 95 50 95C43.8 95 41.4 87.3 37.35 79.45C33.1 71.2 28.8 66.9 20.55 62.65C12.7 58.6 5 56.2 5 50C5 43.8 12.7 41.4 20.55 37.35C28.8 33.1 33.1 28.8 37.35 20.55C41.4 12.7 43.8 5 50 5ZM38 38.5C39.9 38.5 41.22 39.92 41.22 41.74L41.22 44.05Q41.22 45.58 42.75 45.58L45.06 45.58C46.88 45.58 48.3 46.9 48.3 48.8C48.3 50.7 46.88 52.02 45.06 52.02L42.75 52.02Q41.22 52.02 41.22 53.55L41.22 55.86C41.22 57.68 39.9 59.1 38 59.1C36.1 59.1 34.78 57.68 34.78 55.86L34.78 53.55Q34.78 52.02 33.25 52.02L30.94 52.02C29.12 52.02 27.7 50.7 27.7 48.8C27.7 46.9 29.12 45.58 30.94 45.58L33.25 45.58Q34.78 45.58 34.78 44.05L34.78 41.74C34.78 39.92 36.1 38.5 38 38.5ZM61.6 41.6C65.079 41.6 67.9 44.421 67.9 47.9V47.9C67.9 51.379 65.079 54.2 61.6 54.2C58.121 54.2 55.3 51.379 55.3 47.9V47.9C55.3 44.421 58.121 41.6 61.6 41.6Z"/></defs>
+    </svg>
     <div class="app-loader" id="appLoader" aria-hidden="true">
-        <video id="appLoaderVideo" autoplay muted playsinline preload="auto">
-            <source src="assets/media/app-loader.mp4" type="video/mp4">
-        </video>
+        <svg id="sparkStage" xmlns="http://www.w3.org/2000/svg" viewBox="-200 -430 400 860" fill="currentColor">
+            <!-- The original Spark lettering, outlined so its metrics don't depend on the OS or font loading. -->
+            <g id="sparkWord" transform="translate(-65 -32) scale(.24) translate(-695 -301)" fill-rule="evenodd">
+                <path d="M890 377H842C839 355 822 343 795 343C770 343 754 355 754 373C754 391 772 399 797 405L828 413C871 423 895 446 895 484C895 530 859 560 795 560C736 560 698 532 695 476H745C748 503 768 517 796 517C824 517 843 504 843 485C843 467 828 459 796 451L766 443C724 432 701 410 701 375C701 331 741 301 795 301C851 301 889 331 890 377Z"/>
+                <path d="M929 369H977V398H980C991 378 1009 366 1035 366C1080 366 1112 402 1112 462C1112 524 1079 559 1035 559C1009 559 992 546 982 527H979V626H929ZM978 462C978 496 993 519 1019 519C1046 519 1061 496 1061 462C1061 428 1045 406 1019 406C993 406 978 428 978 462Z"/>
+                <path d="M1147 420C1153 384 1184 366 1228 366C1269 366 1307 383 1307 430V555H1259V532H1256C1246 549 1227 560 1201 560C1165 560 1139 540 1139 505C1139 460 1176 451 1212 446C1247 442 1257 440 1257 427C1257 412 1245 402 1226 402C1206 402 1195 411 1191 425ZM1257 469C1250 473 1232 475 1217 478C1199 481 1188 488 1188 502C1188 516 1200 525 1217 525C1240 525 1257 510 1257 489Z"/>
+                <path d="M1349 369H1397V400H1399C1406 378 1422 366 1444 366Q1452 366 1461 368V412Q1453 409 1440 409C1416 409 1399 425 1399 449V555H1349Z"/>
+                <path d="M1493 303H1543V440H1546L1607 369H1665L1595 449L1669 555H1610L1559 481L1543 498V555H1493Z"/>
+            </g>
+            <g id="sparkCharacter"><path fill-rule="evenodd"/></g>
+            <path id="sparkWipe" fill="#000" transform="scale(0)"/>
+        </svg>
     </div>
     <script>
         (function () {
-            var root = document.getElementById('appLoader');
-            var video = document.getElementById('appLoaderVideo');
-            if (!root || !video) return;
-            var removed = false;
-            var animationFrame = 0;
-            var videoFrame = typeof video.requestVideoFrameCallback === 'function' && typeof video.cancelVideoFrameCallback === 'function';
-            var firstPicture = false;
-            var wipeFinishing = false;
-            var endingBlack = false;
-            var playbackStarted = false;
-            var remove = function () {
-                if (removed) return;
-                removed = true;
-                if (animationFrame) {
-                    if (videoFrame) video.cancelVideoFrameCallback(animationFrame);
-                    else window.cancelAnimationFrame(animationFrame);
-                }
-                try {
-                    video.pause();
-                    video.querySelectorAll('source').forEach(function (source) { source.remove(); });
-                    video.removeAttribute('src');
-                    video.load();
-                } catch (e) {}
-                /* Главная проявляется волной ровно в тот кадр, когда уходит
-                   заставка: подписчики события ставят анимацию до отрисовки. */
+            'use strict';
+            const root = document.getElementById('appLoader');
+            if (!root) return;
+            let frame = 0, deadline = 0, released = false;
+            const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
+            function remove() {
+                window.clearTimeout(deadline);
+                window.removeEventListener('pagehide', skip);
+                document.removeEventListener('visibilitychange', onVisibility);
+                root.remove();
+            }
+            function reveal(fade) {
+                if (released) return;
+                released = true;
+                window.clearTimeout(deadline);
+                window.cancelAnimationFrame(frame);
+                window.removeEventListener('resize', fit);
+                root.removeEventListener('click', skip);
+                if (reduced && reduced.removeEventListener) reduced.removeEventListener('change', skip);
+                const color = document.documentElement.dataset.theme === 'dark' ? '#000000' : '#f2f2f7';
+                window.setSparkTelegramChrome(color);
+                // Start the existing home wave under the dissolving black layer, in this very frame.
                 window.__sparkLoaderDone = true;
                 try { window.dispatchEvent(new Event('spark:loader-done')); } catch (e) {}
-                root.remove();
-                var miniApp = window.Telegram && window.Telegram.WebApp;
-                var color = miniApp && miniApp.colorScheme === 'dark' ? '#000000' : '#f2f2f7';
-                if (window.setSparkTelegramChrome) window.setSparkTelegramChrome(color);
-            };
-            if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-                remove();
-                return;
+                if (!fade) return remove();
+                root.classList.add('revealing');
+                root.addEventListener('transitionend', remove, { once: true });
+                deadline = window.setTimeout(remove, 330);
             }
-            video.addEventListener('ended', remove, { once: true });
-            video.addEventListener('error', remove, { once: true });
-            /* A network or decoder failure must never lock the application. */
-            window.setTimeout(remove, 8000);
-            /* If muted autoplay is disabled by the device (for example, iOS
-               Low Power Mode), reveal the already loaded app instead of
-               leaving a blank white screen for the full decoder timeout. */
-            window.setTimeout(function () { if (!playbackStarted) remove(); }, 1800);
-            var nextPicture = function () {
-                animationFrame = videoFrame ? video.requestVideoFrameCallback(syncLoaderFrame) : window.requestAnimationFrame(syncLoaderFrame);
-            };
-            var syncLoaderFrame = function () {
-                if (removed) return;
-                if (!firstPicture && video.currentTime >= 0.30) {
-                    firstPicture = true;
-                    root.classList.add('video-visible');
+            function skip() {
+                if (released) remove();
+                else reveal(false);
+            }
+            function onVisibility() { if (document.hidden) skip(); }
+            if (document.hidden || (reduced && reduced.matches)) return skip();
+            deadline = window.setTimeout(skip, 4000);
+            document.addEventListener('visibilitychange', onVisibility);
+            window.addEventListener('pagehide', skip);
+            root.addEventListener('click', skip, { once: true });
+            if (reduced && reduced.addEventListener) reduced.addEventListener('change', skip);
+
+            const stage = document.getElementById('sparkStage');
+            const face = document.querySelector('#sparkCharacter path');
+            const actor = face.parentNode;
+            const letters = Array.from(document.getElementById('sparkWord').children);
+            const wipe = document.getElementById('sparkWipe');
+            const mark = document.getElementById('sparkG04').getAttribute('d');
+            const shell = mark.slice(0, mark.indexOf('Z') + 1);
+            const base = mark.slice(0, mark.lastIndexOf('M'));
+            wipe.setAttribute('d', shell);
+            const anchor = -124;
+            let cover, start, previousTime = -1;
+            function fit() {
+                // Screen units are the same in both axes. The star contains a radius-25
+                // disk, so the farthest corner is covered even after a viewport change.
+                const w = Math.max(1, root.clientWidth), h = Math.max(1, root.clientHeight);
+                const unit = Math.min(w * .77, h * .62, 420) / 338;
+                const x = w / (2 * unit), y = h / (2 * unit);
+                stage.setAttribute('viewBox', [-x, -y, 2 * x, 2 * y].join(' '));
+                cover = Math.hypot(x - anchor, y) / 25;
+            }
+
+            // Match the four cubic arcs of the round button to the four arcs of G01.
+            const wink = 'M53.8 48.2C57.8 39.05 67.6 39.05 71.2 48.2C72.7 52.15 67.52 54.5 65.62 50.97C63.7 47.1 61.3 47.1 59.38 50.97C57.48 54.5 52.25 52.15 53.8 48.2Z';
+            const coords = /[0-9.]+/g;
+            const closed = wink.match(coords).map(Number);
+            const open = [];
+            const handle = 6.3 * 4 * (Math.SQRT2 - 1) / 3;
+            for (let i = 0; i <= 4; i++) {
+                const a = Math.PI * (1.25 + i / 2), c = Math.cos(a), s = Math.sin(a);
+                const x = 61.6 + 6.3 * c, y = 47.9 + 6.3 * s;
+                if (i) open.push(x + handle * s, y - handle * c);
+                open.push(x, y);
+                if (i < 4) open.push(x - handle * s, y + handle * c);
+            }
+            let previousEye;
+            function setEye(t) {
+                if (previousEye === t) return;
+                previousEye = t;
+                let i = 0;
+                const curve = t === 1 ? wink : wink.replace(coords, () => {
+                    const j = i++;
+                    return (open[j] + (closed[j] - open[j]) * t).toFixed(3);
+                });
+                face.setAttribute('d', t === 0 ? mark : base + curve);
+            }
+            const progress = (ms, from, duration) => Math.max(0, Math.min(1, (ms - from) / duration));
+            function ease(ms, from, duration) {
+                const t = progress(ms, from, duration);
+                return t * t * (3 - 2 * t);
+            }
+            function pose(ms) {
+                // Spring into view, gather momentum, then arc left and land beside the name.
+                const pop = progress(ms, 0, 390);
+                const grow = 1 - Math.pow(1 - pop, 3) * (1 - 5 * pop);
+                const gather = ease(ms, 425, 175);
+                const glide = ease(ms, 600, 386);
+                const flight = Math.sin(Math.PI * glide);
+                const settle = ease(ms, 986, 160);
+                const squeeze = ease(ms, 1810, 170);
+                const x = 15 * gather + (anchor - 21) * glide + 6 * settle;
+                const y = 18 * (1 - pop) ** 3 + 5 * (gather - settle) - 25 * flight + 3 * squeeze;
+                const size = grow * (1.42 - .13 * gather - .36 * glide + .07 * settle - .11 * squeeze);
+                const squash = .1 * (gather - glide) + .11 * (glide - settle) + .075 * squeeze;
+                const angle = -19 * (1 - pop) ** 2 + 8 * gather - 15 * glide - 12 * flight + 7 * settle;
+                if (previousTime < 1146 || ms > 1810) {
+                    actor.setAttribute('transform', 'translate(' + x + ' ' + y + ') rotate(' + angle +
+                        ') scale(' + size * (1 + squash) + ' ' + size * (1 - squash) + ') translate(-50 -50)');
                 }
-                if (!wipeFinishing && video.currentTime >= 5.0) {
-                    wipeFinishing = true;
-                    root.classList.add('wipe-finishing');
+                setEye(ease(ms, 1230, 136) - ease(ms, 1540, 186));
+                letters.forEach((letter, i) => {
+                    const delay = 848 + i * 53;
+                    if (previousTime >= delay + 340 || (previousTime >= 0 && ms < delay)) return;
+                    const rise = progress(ms, delay, 340);
+                    const dy = 86 * (1 - rise) ** 3 * (1 - 4.65 * rise);
+                    letter.setAttribute('transform', 'translate(0 ' + dy + ')');
+                    letter.setAttribute('opacity', ease(ms, delay, 150));
+                });
+            }
+            function paint(now) {
+                if (start === undefined) start = now;
+                const ms = now - start;
+                if (ms < 1980) pose(ms);
+                else if (ms < 2440) {
+                    // Expand the solid silhouette, never the word or the eye cutouts.
+                    if (previousTime < 1980) pose(1980);
+                    const fill = ease(ms, 1980, 102);
+                    const zoom = progress(ms, 2070, 370);
+                    const scale = 1.15 * fill + (cover - 1.15) * zoom ** 2.45;
+                    wipe.setAttribute('transform', 'translate(' + anchor + ' 0) scale(' + scale + ') translate(-50 -50)');
+                } else {
+                    if (!root.classList.contains('ending-black')) {
+                        root.classList.add('ending-black');
+                        window.setSparkTelegramChrome('#000000');
+                    }
+                    if (ms >= 2490) return reveal(true);
                 }
-                if (!endingBlack && video.currentTime >= 5.28) {
-                    endingBlack = true;
-                    root.classList.add('ending-black');
-                    if (window.setSparkTelegramChrome) window.setSparkTelegramChrome('#000000');
-                }
-                if (!endingBlack) nextPicture();
-            };
-            var markPlaying = function () {
-                if (removed || playbackStarted) return;
-                playbackStarted = true;
-                nextPicture();
-            };
-            video.addEventListener('playing', markPlaying, { once: true });
-            /* Do not seek before play: WebKit can wait forever for `seeked`
-               before a muted autoplay has actually begun.  The white cover
-               above hides frames 0.00-0.29 and is removed only when playback
-               itself reaches the first white frame. */
-            var requestPlayback = function () {
-                if (removed) return;
-                var play = video.play();
-                if (play && typeof play.catch === 'function') {
-                    play.catch(function () { window.setTimeout(remove, 250); });
-                }
-            };
-            if (video.readyState >= 2) requestPlayback();
-            else video.addEventListener('canplay', requestPlayback, { once: true });
+                previousTime = ms;
+                frame = window.requestAnimationFrame(paint);
+            }
+            fit();
+            pose(0);
+            window.addEventListener('resize', fit);
+            frame = window.requestAnimationFrame(paint);
         })();
     </script>
     <div class="rotate-hint" id="rotateHint" aria-live="polite"><i aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="14" y="5" width="20" height="38" rx="5"/><path d="M22 37h4"/></svg></i><b>Поверни телефон вертикально</b></div>
@@ -4170,7 +4238,7 @@
             <img id="user-avatar" src="" alt="" class="avatar"> 
             <h2 id="user-name" style="margin:0;">Loading...</h2> 
             <button class="profile-selected-title" id="profileSelectedTitle" type="button" hidden data-spark-onclick="h46">
-                <span class="profile-selected-title-icon"><img id="profileSelectedTitleIcon" src="assets/spark-logo.png" alt=""></span>
+                <span class="profile-selected-title-icon"><img id="profileSelectedTitleIcon" src="assets/spark-logo.png?v=g04-1" alt=""></span>
                 <span class="profile-selected-title-name" id="profileSelectedTitleName">—</span>
                 <span class="profile-selected-title-chevron" aria-hidden="true">›</span>
             </button>
@@ -4624,7 +4692,7 @@
             </div>
             <article class="title-detail-card" id="titleDetailCard">
                 <div class="title-detail-top">
-                    <div class="title-detail-icon"><img id="titleDetailIcon" src="assets/spark-logo.png" alt=""></div>
+                    <div class="title-detail-icon"><img id="titleDetailIcon" src="assets/spark-logo.png?v=g04-1" alt=""></div>
                     <div class="title-detail-copy">
                         <div class="title-detail-game" id="titleDetailGame">Spark</div>
                         <div class="title-detail-name" id="titleDetailName">—</div>
@@ -4657,7 +4725,7 @@
             <div class="title-reward-kicker" id="titleRewardKicker">Новый титул</div>
             <div class="title-reward-emblem-stage">
                 <div class="title-reward-rays" id="titleRewardRays"></div>
-                <div class="title-reward-icon"><img id="titleRewardIcon" src="assets/spark-logo.png" alt=""></div>
+                <div class="title-reward-icon"><img id="titleRewardIcon" src="assets/spark-logo.png?v=g04-1" alt=""></div>
             </div>
             <div class="title-reward-rarity" id="titleRewardRarity">—</div>
             <h2 class="title-reward-name" id="titleRewardName">—</h2>
@@ -4869,12 +4937,7 @@
         }
         tg.enableClosingConfirmation();
 
-        const savedThemePreference = localStorage.getItem('spark_theme_preference');
-        let isDark = savedThemePreference === 'dark'
-            ? true
-            : savedThemePreference === 'light'
-                ? false
-                : tg.colorScheme === 'dark';
+        let isDark = document.documentElement.dataset.theme === 'dark';
         let isLiteMode = localStorage.getItem('lite_mode') === 'true';
         
         // Android GPU optimizations — auto-detect and apply
@@ -5144,7 +5207,7 @@
         }
 
         // --- Знакомство со Spark (assets/ui/onboarding.*): грузится, только когда нужно ---
-        const SPARK_INTRO_VERSION = '20261025';
+        const SPARK_INTRO_VERSION = 'g04-1';
         let sparkIntroLoading = null;
         let sparkIntroStyled = false;
         function loadSparkIntro() {
@@ -5357,8 +5420,7 @@
         function applyTheme() {
             updateBackgroundPatterns();
             document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
-            /* Keep the opening frame white; its cleanup restores the selected
-               app theme after the video has fully disappeared. */
+            // The opening owns Telegram's safe areas until the black wipe is complete.
             if (!document.getElementById('appLoader') && window.setSparkTelegramChrome) {
                 window.setSparkTelegramChrome(isDark ? '#000000' : '#f2f2f7');
             }
@@ -13000,7 +13062,7 @@
             }
         };
         const TITLE_GAME_LOGOS = Object.freeze({
-            general: 'assets/spark-logo.png',
+            general: 'assets/spark-logo.png?v=g04-1',
             referral: 'assets/referral-icon.svg',
             saper: 'assets/game-icons/minesweeper.png',
             checkers: 'assets/game-icons/checkers.png',
